@@ -2617,11 +2617,11 @@
       {
         level: 2, stageNum: 4, totalInLevel: 9, timeLimit: 25.0,
         badge: 'SEVİYE 2 • AŞAMA 4 [CERRAH ELİ]',
-        prompt: 'Butonu tam 2.45 ile 2.65 saniye arası basılı tut!',
-        sub: '25 saniyen var; çubuk erken doluyor!',
+        prompt: 'Butonu 1.80 ile 2.50 saniye arası basılı tut ve bırak!',
+        sub: '25 saniyen var; çubuk yeşildeyken bırakman yeterli.',
         render() {
           let pressStart = 0, raf = null;
-          const btn = makeBtn('Sabırla Tut', 'btn-red', () => {});
+          const btn = makeBtn('Sabırla Tut (1.8s - 2.5s)', 'btn-red', () => {});
           const meter = document.createElement('div');
           meter.className = 'hold-meter';
           const fill = document.createElement('div');
@@ -2631,12 +2631,16 @@
           const startHold = (e) => {
             e.preventDefault();
             pressStart = performance.now();
-            subText.textContent = 'Sakın bırakma...';
             const tick = () => {
+              if (!pressStart) return;
+              if (isPaused) {
+                raf = requestAnimationFrame(tick);
+                return;
+              }
               const elapsed = (performance.now() - pressStart) / 1000;
-              const fakePct = Math.min(100, (elapsed / 1.8) * 100);
-              fill.style.width = fakePct + '%';
-              fill.style.background = elapsed > 2.65 ? '#ef4444' : elapsed >= 2.45 ? '#22c55e' : '#eab308';
+              subText.textContent = `Tutuluyor: ${elapsed.toFixed(2)}s (Hedef: 1.80s - 2.50s)`;
+              fill.style.width = Math.min(100, (elapsed / 3.0) * 100) + '%';
+              fill.style.background = elapsed > 2.50 ? '#ef4444' : elapsed >= 1.80 ? '#22c55e' : '#38bdf8';
               raf = requestAnimationFrame(tick);
             };
             raf = requestAnimationFrame(tick);
@@ -2647,11 +2651,11 @@
             cancelAnimationFrame(raf);
             const duration = (performance.now() - pressStart) / 1000;
             pressStart = 0;
-            if (duration >= 2.45 && duration <= 2.65) {
-              subText.textContent = `${duration.toFixed(2)}s! İnsanüstü refleks!`;
+            if (duration >= 1.80 && duration <= 2.50) {
+              subText.textContent = `Tam ${duration.toFixed(2)}s! Rahat geçti!`;
               setTimeout(() => triggerSuccess(), 250);
             } else {
-              triggerError(`Süre: ${duration.toFixed(2)}s! Çubuğa kandın değil mi?`);
+              triggerError(`Süre: ${duration.toFixed(2)}s! Hedef 1.80s - 2.50s arasıydı.`);
             }
           };
 
