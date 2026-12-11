@@ -1,0 +1,3192 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TILT.EXE — Sabır & Sinir Krizi Testi</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%2309090b' stroke='%23ef4444' stroke-width='8'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%23ef4444' font-family='monospace' font-weight='bold'>!</text></svg>">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --grid-color: rgba(56, 189, 248, 0.08);
+      --win-bg: rgba(15, 23, 42, 0.92);
+      --win-border: #38bdf8;
+      --title-bg: #0284c7;
+      --title-text: #f8fafc;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --glow: rgba(56, 189, 248, 0.35);
+      --tilt-glow: rgba(239, 68, 68, 0);
+      --pulse-speed: 2.2s;
+    }
+
+    body.nightmare {
+      --bg: #140507;
+      --grid-color: rgba(239, 68, 68, 0.12);
+      --win-bg: rgba(24, 9, 12, 0.94);
+      --win-border: #ef4444;
+      --title-bg: #991b1b;
+      --title-text: #fef2f2;
+      --text: #fef2f2;
+      --muted: #fca5a5;
+      --accent: #ef4444;
+      --glow: rgba(239, 68, 68, 0.45);
+    }
+
+    body.hell {
+      --bg: #090312;
+      --grid-color: rgba(192, 38, 211, 0.16);
+      --win-bg: rgba(18, 6, 31, 0.95);
+      --win-border: #d946ef;
+      --title-bg: linear-gradient(90deg, #701a75, #991b1b);
+      --title-text: #fae8ff;
+      --text: #fdf4ff;
+      --muted: #e879f9;
+      --accent: #e879f9;
+      --glow: rgba(217, 70, 239, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+      background-size: 28px 28px;
+      animation: gridMove 14s linear infinite;
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: background-color 0.4s ease, box-shadow 0.2s ease;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body.start-mode {
+      background-color: #090d16;
+      background-image:
+        linear-gradient(rgba(30, 58, 95, 0.28) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 58, 95, 0.28) 1px, transparent 1px);
+      background-size: 32px 32px;
+      animation: gridMove 22s linear infinite;
+    }
+
+    body.start-mode::after {
+      display: none;
+    }
+
+    body.start-mode #gameWindow,
+    body.start-mode #pageFooter {
+      display: none !important;
+    }
+
+    @keyframes gridMove {
+      0% { background-position: 0 0; }
+      100% { background-position: 28px 28px; }
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.75), inset 0 0 65px var(--tilt-glow);
+      pointer-events: none;
+      z-index: 49;
+      animation: tiltPulse var(--pulse-speed) ease-in-out infinite alternate;
+    }
+
+    @keyframes tiltPulse {
+      from { opacity: 0.65; }
+      to { opacity: 1; }
+    }
+
+    body.flash-red {
+      box-shadow: inset 0 0 95px rgba(239, 68, 68, 0.92);
+      background-color: #450a0a !important;
+    }
+
+    body.flash-green {
+      box-shadow: inset 0 0 65px rgba(34, 197, 94, 0.65);
+    }
+
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      display: none;
+    }
+
+    body.start-mode #bgCanvas {
+      display: block;
+    }
+
+    .lightning-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 20%, rgba(186, 230, 253, 0.42), rgba(56, 189, 248, 0.16) 45%, rgba(9, 13, 22, 0.85) 85%);
+      transition: opacity 0.08s ease-out;
+      display: none;
+    }
+
+    body.start-mode .lightning-flash {
+      display: block;
+    }
+
+    #neonWaveCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      display: none;
+    }
+
+    body.start-mode #neonWaveCanvas {
+      display: block;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 95;
+    }
+
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 25%, rgba(15, 23, 42, 0.22), rgba(4, 7, 14, 0.56) 78%);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 80;
+      animation: fadeInOverlay 0.3s ease;
+    }
+
+    #pauseScreen,
+    #howToPlayScreen {
+      background: radial-gradient(circle at 50% 25%, rgba(30, 41, 59, 0.45), rgba(2, 6, 23, 0.92) 75%);
+      backdrop-filter: blur(10px);
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    @keyframes fadeInOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .launcher-card {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.94), rgba(9, 13, 28, 0.98));
+      border: 2px solid #ef4444;
+      border-radius: 14px;
+      padding: 26px 22px;
+      box-shadow: 0 0 42px rgba(239, 68, 68, 0.35), 0 0 80px rgba(217, 70, 239, 0.16);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .launcher-card::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      background: linear-gradient(90deg, #ef4444, #dc2626, #d946ef, #f97316, #ef4444);
+      background-size: 300% 300%;
+      animation: borderFlow 4.5s linear infinite;
+      z-index: -1;
+      border-radius: 15px;
+      opacity: 0.55;
+    }
+
+    @keyframes borderFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .logo-wrap {
+      margin-bottom: 14px;
+      padding: 14px 12px;
+      border-radius: 12px;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(239, 68, 68, 0.05) 0px,
+        rgba(239, 68, 68, 0.05) 2px,
+        rgba(2, 6, 23, 0.88) 2px,
+        rgba(2, 6, 23, 0.88) 5px
+      );
+      border: 1.5px solid rgba(239, 68, 68, 0.55);
+      box-shadow: inset 0 0 28px rgba(239, 68, 68, 0.22);
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .logo-wrap:hover {
+      border-color: #f87171;
+      box-shadow: inset 0 0 38px rgba(239, 68, 68, 0.42), 0 0 24px rgba(239, 68, 68, 0.35);
+    }
+
+    .logo-wrap.hover-shake {
+      animation: logoHoverShake 0.22s infinite;
+    }
+
+    @keyframes logoHoverShake {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-4px, -2px) rotate(-1.5deg); }
+      40% { transform: translate(4px, 2px) rotate(1.5deg); }
+      60% { transform: translate(-3px, 2px) rotate(-1deg); }
+      80% { transform: translate(3px, -2px) rotate(1deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    .logo-tag {
+      display: inline-block;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.24);
+      border: 1px solid rgba(248, 113, 113, 0.75);
+      color: #fecaca;
+      margin-bottom: 10px;
+      animation: tagPulse 1.1s ease-in-out infinite alternate;
+    }
+
+    @keyframes tagPulse {
+      from { box-shadow: 0 0 6px rgba(239, 68, 68, 0.35); transform: scale(0.99); }
+      to { box-shadow: 0 0 20px rgba(239, 68, 68, 0.85); transform: scale(1.02); }
+    }
+
+    .tilt-logo {
+      font-family: 'Impact', 'Arial Black', 'Courier New', monospace;
+      font-size: clamp(42px, 11vw, 62px);
+      font-weight: 900;
+      letter-spacing: 4px;
+      margin: 0;
+      color: #ffffff;
+      text-transform: uppercase;
+      position: relative;
+      display: inline-block;
+      text-shadow:
+        0 0 12px rgba(239, 68, 68, 0.9),
+        0 0 28px rgba(220, 38, 38, 0.65),
+        -3px 0 0 rgba(239, 68, 68, 0.85),
+        3px 0 0 rgba(56, 189, 248, 0.65),
+        0 5px 0 #450a0a;
+      animation: brutalGlitch 2.2s infinite;
+    }
+
+    .logo-wrap:hover .tilt-logo {
+      animation: brutalGlitchHover 0.32s infinite;
+    }
+
+    @keyframes brutalGlitch {
+      0%, 84%, 100% {
+        transform: skewX(-6deg) translate(0, 0);
+        text-shadow:
+          0 0 12px rgba(239, 68, 68, 0.9),
+          0 0 28px rgba(220, 38, 38, 0.65),
+          -3px 0 0 rgba(239, 68, 68, 0.85),
+          3px 0 0 rgba(56, 189, 248, 0.65),
+          0 5px 0 #450a0a;
+      }
+      85% {
+        transform: skewX(-12deg) translate(-4px, -2px);
+        text-shadow:
+          -5px 0 #ef4444,
+          5px 0 #facc15,
+          0 0 32px rgba(239, 68, 68, 1),
+          0 5px 0 #450a0a;
+      }
+      87% {
+        transform: skewX(8deg) translate(4px, 2px);
+        text-shadow:
+          5px 0 #ef4444,
+          -5px 0 #d946ef,
+          0 0 36px rgba(217, 70, 239, 0.9),
+          0 5px 0 #450a0a;
+      }
+      89% {
+        transform: skewX(-4deg) translate(-2px, 1px);
+      }
+    }
+
+    @keyframes brutalGlitchHover {
+      0% {
+        transform: skewX(-11deg) translate(-3px, -2px);
+        text-shadow: -6px 0 #ef4444, 6px 0 #facc15, 0 0 36px rgba(239, 68, 68, 1), 0 5px 0 #450a0a;
+      }
+      33% {
+        transform: skewX(9deg) translate(4px, 2px);
+        text-shadow: 6px 0 #ef4444, -6px 0 #d946ef, 0 0 42px rgba(217, 70, 239, 1), 0 5px 0 #450a0a;
+      }
+      66% {
+        transform: skewX(-8deg) translate(-2px, 2px);
+        text-shadow: -4px 0 #f97316, 5px 0 #ef4444, 0 0 38px rgba(249, 115, 22, 0.95), 0 5px 0 #450a0a;
+      }
+      100% {
+        transform: skewX(-11deg) translate(2px, -1px);
+        text-shadow: -6px 0 #ef4444, 6px 0 #facc15, 0 0 36px rgba(239, 68, 68, 1), 0 5px 0 #450a0a;
+      }
+    }
+
+    .logo-sub {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #fca5a5;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: bold;
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .menu-btn {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      letter-spacing: 0.5px;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      border: 2px solid transparent;
+    }
+
+    .menu-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .menu-btn:active {
+      transform: translateY(1px);
+    }
+
+    .menu-btn-start {
+      background: linear-gradient(90deg, #b91c1c, #dc2626, #9333ea);
+      color: #fff;
+      border-color: #fca5a5;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.6), 0 5px 0 #450a0a;
+      animation: startGlow 1.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes startGlow {
+      from { box-shadow: 0 0 16px rgba(239, 68, 68, 0.45), 0 5px 0 #450a0a; }
+      to { box-shadow: 0 0 32px rgba(220, 38, 38, 0.85), 0 5px 0 #450a0a; }
+    }
+
+    .menu-btn-how {
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.18), rgba(20, 184, 166, 0.18));
+      color: #86efac;
+      border-color: #4ade80;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.28);
+    }
+
+    .menu-btn-resume {
+      background: linear-gradient(90deg, #16a34a, #059669);
+      color: #fff;
+      border-color: #86efac;
+      box-shadow: 0 0 22px rgba(34, 197, 94, 0.45), 0 4px 0 #064e3b;
+    }
+
+    .menu-btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.65);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.2);
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+      text-align: left;
+      max-height: 62dvh;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin: 14px 0 18px;
+    }
+
+    .glow-box {
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid;
+      animation: boxFloat 2.8s ease-in-out infinite alternate;
+    }
+
+    .glow-box:nth-child(even) {
+      animation-direction: alternate-reverse;
+    }
+
+    @keyframes boxFloat {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-2px); }
+    }
+
+    .glow-box.box-cyan {
+      border-color: #38bdf8;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.3), inset 0 0 14px rgba(56, 189, 248, 0.08);
+    }
+
+    .glow-box.box-red {
+      border-color: #f87171;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.32), inset 0 0 14px rgba(239, 68, 68, 0.09);
+    }
+
+    .glow-box.box-amber {
+      border-color: #facc15;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.3), inset 0 0 14px rgba(250, 204, 21, 0.08);
+    }
+
+    .glow-box.box-purple {
+      border-color: #e879f9;
+      box-shadow: 0 0 16px rgba(232, 121, 249, 0.34), inset 0 0 14px rgba(232, 121, 249, 0.09);
+    }
+
+    .glow-box.box-green {
+      border-color: #4ade80;
+      box-shadow: 0 0 16px rgba(74, 222, 128, 0.32), inset 0 0 14px rgba(74, 222, 128, 0.08);
+    }
+
+    .glow-box-title {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .glow-box.box-cyan .glow-box-title { color: #7dd3fc; }
+    .glow-box.box-red .glow-box-title { color: #fca5a5; }
+    .glow-box.box-amber .glow-box-title { color: #fde047; }
+    .glow-box.box-purple .glow-box-title { color: #f5d0fe; }
+    .glow-box.box-green .glow-box-title { color: #86efac; }
+
+    .glow-box-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .window {
+      width: 100%;
+      max-width: 480px;
+      background: var(--win-bg);
+      backdrop-filter: blur(10px);
+      border: 2.5px solid var(--win-border);
+      border-radius: 10px;
+      box-shadow: 0 0 32px var(--glow), 0 14px 30px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 10;
+      transition: transform 0.25s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+      overflow: hidden;
+    }
+
+    .window.mirrored {
+      transform: scaleX(-1);
+    }
+
+    .window.shake {
+      animation: shake 0.38s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-5px, -1px, 0) rotate(-0.6deg); }
+      20%, 80% { transform: translate3d(7px, 2px, 0) rotate(0.6deg); }
+      30%, 50%, 70% { transform: translate3d(-9px, -2px, 0) rotate(-1deg); }
+      40%, 60% { transform: translate3d(9px, 1px, 0) rotate(1deg); }
+    }
+
+    .title-bar {
+      background: var(--title-bg);
+      color: var(--title-text);
+      padding: 11px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: bold;
+      font-size: 14px;
+      letter-spacing: 0.8px;
+      border-bottom: 2px solid var(--win-border);
+    }
+
+    .title-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+
+    .title-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pause-chip {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      display: inline-block;
+    }
+
+    body.nightmare .status-dot {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+      animation: pulseDot 0.55s infinite alternate;
+    }
+
+    body.hell .status-dot {
+      background: #f0abfc;
+      box-shadow: 0 0 14px #e879f9;
+      animation: pulseDot 0.25s infinite alternate;
+    }
+
+    @keyframes pulseDot {
+      from { transform: scale(0.85); opacity: 0.4; }
+      to { transform: scale(1.25); opacity: 1; }
+    }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 12px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11.5px;
+      font-weight: bold;
+      flex-wrap: wrap;
+    }
+
+    .mood-pill {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .stage-timer-pill {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+      transition: all 0.15s ease;
+    }
+
+    .stage-timer-pill.panic {
+      background: rgba(239, 68, 68, 0.35);
+      border-color: #ef4444;
+      color: #fecaca;
+      animation: panicBlink 0.25s infinite alternate;
+    }
+
+    @keyframes panicBlink {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .stage-countdown-wrap {
+      width: 100%;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.65);
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .stage-countdown-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #38bdf8);
+      transition: width 0.05s linear, background 0.2s ease;
+    }
+
+    .stage-countdown-fill.panic {
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      box-shadow: 0 0 12px #ef4444;
+    }
+
+    .content {
+      padding: 22px 20px 26px;
+      min-height: 330px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-enter {
+      animation: stagePop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes stagePop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .stage-badge {
+      font-size: 11px;
+      font-family: 'Courier New', Courier, monospace;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+      letter-spacing: 1.2px;
+      font-weight: bold;
+    }
+
+    .prompt-text {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin: 0 0 10px;
+      min-height: 56px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    body.hell .prompt-text {
+      animation: glitchText 3s infinite;
+    }
+
+    @keyframes glitchText {
+      0%, 94%, 100% { text-shadow: 0 0 8px rgba(217, 70, 239, 0.4); transform: skew(0deg); }
+      95% { text-shadow: -2px 0 #ef4444, 2px 0 #38bdf8; transform: skew(-3deg); }
+      97% { text-shadow: 2px 0 #ef4444, -2px 0 #38bdf8; transform: skew(3deg); }
+    }
+
+    .sub-text {
+      font-size: 13.5px;
+      color: var(--muted);
+      min-height: 22px;
+      margin-bottom: 18px;
+      font-style: italic;
+    }
+
+    .btn-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      min-height: 140px;
+      position: relative;
+      z-index: 15;
+    }
+
+    button.game-btn {
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: 7px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: #1e293b;
+      color: #f8fafc;
+      box-shadow: 0 4px 0 #020617, 0 0 14px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    button.game-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    button.game-btn:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 0 #020617, 0 0 16px var(--glow);
+    }
+
+    button.game-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #020617;
+    }
+
+    button.btn-blue { background: linear-gradient(180deg, #3b82f6, #1d4ed8); border-color: #93c5fd; color: #fff; }
+    button.btn-red { background: linear-gradient(180deg, #ef4444, #b91c1c); border-color: #fca5a5; color: #fff; }
+    button.btn-green { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #86efac; color: #fff; }
+    button.btn-yellow { background: linear-gradient(180deg, #facc15, #ca8a04); border-color: #fef08a; color: #0f172a; }
+    button.btn-purple { background: linear-gradient(180deg, #d946ef, #86198f); border-color: #f5d0fe; color: #fff; }
+    button.btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.35);
+      box-shadow: none;
+      font-size: 12px;
+      padding: 8px 12px;
+    }
+
+    .hold-meter {
+      width: 100%;
+      height: 16px;
+      border-radius: 8px;
+      border: 2px solid var(--win-border);
+      background: rgba(0, 0, 0, 0.5);
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .hold-fill {
+      height: 100%;
+      width: 0%;
+      background: #3b82f6;
+      transition: width 0.03s linear;
+    }
+
+    .boss-hp-wrap {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      border: 2px solid #e879f9;
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 10px;
+    }
+
+    .boss-hp-bar {
+      height: 16px;
+      width: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #ef4444, #d946ef);
+      transition: width 0.2s ease;
+    }
+
+    .crack-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 22;
+      opacity: 0.85;
+    }
+
+    .dev-bar {
+      display: none;
+      background: rgba(254, 243, 199, 0.95);
+      color: #111827;
+      border-top: 2px dashed #d97706;
+      padding: 8px 12px;
+      font-size: 11.5px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dev-bar.active {
+      display: flex;
+    }
+
+    .dev-bar button {
+      padding: 4px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      border-radius: 4px;
+      border: 1px solid #111827;
+      background: #fff;
+      font-weight: bold;
+    }
+
+    .footer {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      font-family: 'Courier New', Courier, monospace;
+      z-index: 10;
+    }
+
+    .footer a {
+      color: var(--text);
+      font-weight: bold;
+      text-decoration: none;
+      border-bottom: 1.5px solid var(--accent);
+    }
+
+    .result-box {
+      background: rgba(0, 0, 0, 0.55);
+      color: #f8fafc;
+      border: 2px solid var(--win-border);
+      border-radius: 8px;
+      padding: 15px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13.5px;
+      line-height: 1.7;
+      margin-bottom: 12px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="start-mode">
+
+  <canvas id="bgCanvas"></canvas>
+  <div class="lightning-flash" id="lightningFlash"></div>
+  <canvas id="neonWaveCanvas"></canvas>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="overlay-screen" id="startScreen">
+    <div class="launcher-card">
+      <div class="logo-wrap" id="logoPulseTrigger" title="Üzerine gel veya tıkla: Kıvılcım & Sarsıntı">
+        <div class="logo-tag">⚡ SİSTEM BAŞLATICI v7.0</div>
+        <h1 class="tilt-logo">TILT.EXE</h1>
+        <div class="logo-sub">Sabır • Refleks • Sinir Krizi Testi</div>
+      </div>
+
+      <div class="menu-actions">
+        <button class="menu-btn menu-btn-start" id="btnStartNewGame">▶ YENİ OYUNA BAŞLA</button>
+        <button class="menu-btn menu-btn-how" id="btnOpenHowFromStart">📘 NASIL OYNANIR?</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-screen hidden" id="howToPlayScreen">
+    <div class="launcher-card">
+      <div class="logo-tag" style="background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.6);color:#7dd3fc;">
+        📘 REHBER & KURALLAR
+      </div>
+      <h2 class="tilt-logo" style="font-size:clamp(28px,8vw,38px);margin-bottom:4px;">NASIL OYNANIR?</h2>
+      <div class="logo-sub">TILT.EXE mekaniklerini bilmeden yola çıkma</div>
+
+      <div class="guide-grid">
+        <div class="glow-box box-cyan">
+          <div class="glow-box-title">⏱️ 25 Saniyelik Aşama Süresi</div>
+          <div class="glow-box-desc">Her süreli aşamada <b>25.0 saniye</b> geri sayım çalışır. Süre sıfıra inerse aşama başarısız sayılır.</div>
+        </div>
+        <div class="glow-box box-red">
+          <div class="glow-box-title">💀 Tek Hak Kuralı</div>
+          <div class="glow-box-desc">Yanlış butona bastığın veya tuzağa düştüğün an <b>Seviye 1 • Aşama 1</b>'e dönersin. Yönergeleri dikkatli oku.</div>
+        </div>
+        <div class="glow-box box-amber">
+          <div class="glow-box-title">⏸️ ESC İle Duraklatma (Pause)</div>
+          <div class="glow-box-desc">Oyun sırasında <b>ESC</b> tuşuna bastığında hem aşama geri sayımı hem toplam süre durur; dilediğin an devam edebilirsin.</div>
+        </div>
+        <div class="glow-box box-purple">
+          <div class="glow-box-title">🔥 3 Seviye & Final Boss</div>
+          <div class="glow-box-desc">Seviye 1 ısınma, Seviye 2 işkence modu, Seviye 3 ise ayna evreni, tuzaklar ve <b>TILT.EXE Çekirdeği</b> boss savaşından oluşur.</div>
+        </div>
+        <div class="glow-box box-green">
+          <div class="glow-box-title">🎯 İpucu</div>
+          <div class="glow-box-desc">Sahte butonlara, zamanlama şakalarına ve sahte uyarılara kanma; bazen en sade seçenek doğrudur.</div>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button class="menu-btn menu-btn-start" id="btnCloseHow">✓ ANLADIM, GERİ DÖN</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-screen hidden" id="pauseScreen">
+    <div class="launcher-card">
+      <div class="logo-tag" style="background:rgba(250,204,21,0.18);border-color:rgba(250,204,21,0.65);color:#fde047;">
+        ⏸️ OYUN DURAKLATILDI
+      </div>
+      <h2 class="tilt-logo" style="font-size:clamp(30px,8vw,42px);margin-bottom:6px;">PAUSE</h2>
+      <div class="logo-sub">Süreler donduruldu. Tekrar basmak için <b>ESC</b>'ye basabilirsin.</div>
+
+      <div class="menu-actions">
+        <button class="menu-btn menu-btn-resume" id="btnResumeGame">▶ DEVAM ET</button>
+        <button class="menu-btn menu-btn-how" id="btnOpenHowFromPause">📘 NASIL OYNANIR?</button>
+        <button class="menu-btn menu-btn-start" id="btnRestartFromPause">↻ YENİDEN BAŞLA</button>
+        <button class="menu-btn menu-btn-danger" id="btnMainMenuFromPause">🏠 ANA GİRİŞ EKRANI</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="window" id="gameWindow">
+    <div class="title-bar">
+      <div class="title-left" id="titleSecret">
+        <span class="status-dot"></span>
+        <span id="winTitleText">TILT.EXE</span>
+      </div>
+      <div class="title-controls">
+        <span class="pause-chip" id="pauseBtn" title="Duraklat (ESC)">⏸ ESC</span>
+        <span id="soundToggle" style="cursor:pointer;">🔊 SES: AÇIK</span>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <span id="levelLabel">SEVİYE 1</span>
+      <span id="stageLabel">AŞAMA: 1/10</span>
+      <span class="stage-timer-pill" id="stageTimerPill">⏳ --.-s</span>
+      <span><span id="errorLabel">ELENME: 0</span> <span class="mood-pill" id="moodPill">TEK HAK 💀</span></span>
+      <span id="timerLabel">00.0s</span>
+    </div>
+
+    <div class="stage-countdown-wrap" title="Aşama Kalan Süresi">
+      <div class="stage-countdown-fill" id="stageCountdownFill"></div>
+    </div>
+
+    <div class="content" id="contentArea">
+      <div id="textContainer">
+        <div class="stage-badge" id="stageBadge">SİSTEM DOĞRULAMASI</div>
+        <div class="prompt-text" id="promptText">Yükleniyor...</div>
+        <div class="sub-text" id="subText"></div>
+      </div>
+      <div class="btn-area" id="btnArea"></div>
+    </div>
+
+    <div class="dev-bar" id="devBar">
+      <span>🛠️ Test:</span>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        <button onclick="prevStage()">◀</button>
+        <button onclick="nextStage()">▶</button>
+        <button onclick="jumpToStage(12)">Seviye 2 🔥</button>
+        <button onclick="jumpToStage(22)">Seviye 3 (Boss) 💀</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer" id="pageFooter">
+    Created by <a href="https://www.instagram.com/mustizsy/" target="_blank" rel="noopener">Mustizsy</a>
+  </div>
+
+  <script>
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const lightningEl = document.getElementById('lightningFlash');
+
+    const neonWaveCanvas = document.getElementById('neonWaveCanvas');
+    const neonCtx = neonWaveCanvas.getContext('2d');
+
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let bgMotes = [];
+    let activeBolts = [];
+    let nextBoltTime = 0;
+
+    let pointerTarget = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false, lastMove: 0 };
+    let waveHead = { x: window.innerWidth / 2, y: window.innerHeight / 2, vx: 0, vy: 0 };
+    let trailPoints = [];
+    let waveRipples = [];
+    let lastRippleTime = 0;
+
+    function isStartScreenActive() {
+      return document.body.classList.contains('start-mode');
+    }
+
+    function clearNeonTrail() {
+      trailPoints = [];
+      waveRipples = [];
+      waveHead.vx = 0;
+      waveHead.vy = 0;
+      pointerTarget.active = false;
+      neonCtx.clearRect(0, 0, neonWaveCanvas.width, neonWaveCanvas.height);
+    }
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+      neonWaveCanvas.width = window.innerWidth;
+      neonWaveCanvas.height = window.innerHeight;
+      if (bgMotes.length === 0) {
+        for (let i = 0; i < 82; i++) {
+          bgMotes.push({
+            x: Math.random() * bgCanvas.width,
+            y: Math.random() * bgCanvas.height,
+            vx: (Math.random() - 0.5) * 0.85,
+            vy: -0.45 - Math.random() * 1.15,
+            r: 1.3 + Math.random() * 2.8,
+            alpha: 0.22 + Math.random() * 0.55,
+            hue: Math.random() < 0.55 ? '186, 230, 253' : (Math.random() < 0.75 ? '239, 68, 68' : '217, 70, 239')
+          });
+        }
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function registerPointerMove(clientX, clientY, now = performance.now()) {
+      if (!isStartScreenActive()) return;
+
+      pointerTarget.x = clientX;
+      pointerTarget.y = clientY;
+      pointerTarget.active = true;
+      pointerTarget.lastMove = now;
+
+      if (Math.random() < 0.35) {
+        spawnParticles(clientX, clientY, Math.random() < 0.5 ? '#ffffff' : '#38bdf8', 2, 3.2);
+      }
+
+      if (now - lastRippleTime > 65) {
+        lastRippleTime = now;
+        waveRipples.push({
+          x: clientX,
+          y: clientY,
+          radius: 8,
+          maxRadius: 78,
+          alpha: 0.72
+        });
+      }
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      registerPointerMove(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        registerPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        registerPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    function updateCursorTrail(now) {
+      if (!isStartScreenActive()) {
+        if (trailPoints.length > 0 || waveRipples.length > 0) {
+          clearNeonTrail();
+        } else {
+          neonCtx.clearRect(0, 0, neonWaveCanvas.width, neonWaveCanvas.height);
+        }
+        requestAnimationFrame(updateCursorTrail);
+        return;
+      }
+
+      neonCtx.clearRect(0, 0, neonWaveCanvas.width, neonWaveCanvas.height);
+
+      const spring = 0.22;
+      const damping = 0.72;
+      const dx = pointerTarget.x - waveHead.x;
+      const dy = pointerTarget.y - waveHead.y;
+      waveHead.vx = (waveHead.vx + dx * spring) * damping;
+      waveHead.vy = (waveHead.vy + dy * spring) * damping;
+      waveHead.x += waveHead.vx;
+      waveHead.y += waveHead.vy;
+
+      const speed = Math.hypot(waveHead.vx, waveHead.vy);
+      const isMovingRecently = pointerTarget.active && (now - pointerTarget.lastMove < 260);
+
+      if (speed > 0.25 || isMovingRecently) {
+        const perpX = speed > 0.01 ? -waveHead.vy / speed : 0;
+        const perpY = speed > 0.01 ? waveHead.vx / speed : 1;
+        const waveAmp = Math.sin(now * 0.018) * Math.min(11, speed * 0.45);
+        trailPoints.push({
+          x: waveHead.x + perpX * waveAmp,
+          y: waveHead.y + perpY * waveAmp,
+          age: 0,
+          maxAge: 28
+        });
+      }
+
+      for (let i = trailPoints.length - 1; i >= 0; i--) {
+        trailPoints[i].age += 1;
+        if (trailPoints[i].age >= trailPoints[i].maxAge) {
+          trailPoints.splice(i, 1);
+        }
+      }
+
+      neonCtx.save();
+      neonCtx.globalCompositeOperation = 'lighter';
+
+      for (let i = waveRipples.length - 1; i >= 0; i--) {
+        const rp = waveRipples[i];
+        rp.radius += 2.2;
+        rp.alpha *= 0.92;
+        if (rp.alpha <= 0.02 || rp.radius >= rp.maxRadius) {
+          waveRipples.splice(i, 1);
+          continue;
+        }
+        neonCtx.beginPath();
+        neonCtx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+        neonCtx.strokeStyle = `rgba(255, 255, 255, ${rp.alpha * 0.65})`;
+        neonCtx.shadowColor = '#ffffff';
+        neonCtx.shadowBlur = 14;
+        neonCtx.lineWidth = 1.6;
+        neonCtx.stroke();
+      }
+
+      if (trailPoints.length >= 2) {
+        for (let i = 1; i < trailPoints.length; i++) {
+          const p0 = trailPoints[i - 1];
+          const p1 = trailPoints[i];
+          const ratio = i / trailPoints.length;
+          const lifeFade = 1 - p1.age / p1.maxAge;
+          const alpha = Math.max(0, ratio * lifeFade * 0.9);
+          const width = Math.max(1.2, ratio * lifeFade * 7.5);
+
+          neonCtx.beginPath();
+          neonCtx.moveTo(p0.x, p0.y);
+          neonCtx.lineTo(p1.x, p1.y);
+          neonCtx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+          neonCtx.shadowColor = '#e0f2fe';
+          neonCtx.shadowBlur = 18 * ratio;
+          neonCtx.lineWidth = width;
+          neonCtx.lineCap = 'round';
+          neonCtx.stroke();
+        }
+      }
+
+      if (pointerTarget.active && isMovingRecently) {
+        const pulseR = 12 + Math.sin(now * 0.014) * 3;
+        const grad = neonCtx.createRadialGradient(
+          waveHead.x, waveHead.y, 1,
+          waveHead.x, waveHead.y, pulseR * 2.1
+        );
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        grad.addColorStop(0.35, 'rgba(224, 242, 254, 0.45)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        neonCtx.beginPath();
+        neonCtx.arc(waveHead.x, waveHead.y, pulseR * 2.1, 0, Math.PI * 2);
+        neonCtx.fillStyle = grad;
+        neonCtx.fill();
+      }
+
+      neonCtx.restore();
+      requestAnimationFrame(updateCursorTrail);
+    }
+    requestAnimationFrame(updateCursorTrail);
+
+    function createLightningBolt(playSound = true) {
+      const startX = bgCanvas.width * (0.08 + Math.random() * 0.84);
+      let curX = startX;
+      let curY = 0;
+      const segments = [{ x: curX, y: curY }];
+      const steps = 12 + Math.floor(Math.random() * 7);
+      const stepH = (bgCanvas.height * (0.72 + Math.random() * 0.24)) / steps;
+
+      for (let i = 1; i <= steps; i++) {
+        curX += (Math.random() - 0.5) * 92;
+        curY += stepH * (0.8 + Math.random() * 0.4);
+        segments.push({ x: curX, y: curY });
+      }
+
+      const branches = [];
+      for (let i = 1; i < segments.length - 1; i++) {
+        if (Math.random() < 0.78) {
+          const origin = segments[i];
+          const bPts = [{ x: origin.x, y: origin.y }];
+          let bx = origin.x;
+          let by = origin.y;
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          const bLen = 4 + Math.floor(Math.random() * 3);
+          for (let j = 0; j < bLen; j++) {
+            bx += dir * (16 + Math.random() * 26);
+            by += 14 + Math.random() * 22;
+            bPts.push({ x: bx, y: by });
+          }
+          branches.push(bPts);
+        }
+      }
+
+      const palette = Math.random() < 0.7
+        ? { stroke: '#e0f2fe', glow: '#38bdf8' }
+        : { stroke: '#fae8ff', glow: '#e879f9' };
+
+      activeBolts.push({
+        segments,
+        branches,
+        stroke: palette.stroke,
+        glow: palette.glow,
+        life: 1.0,
+        decay: 0.068 + Math.random() * 0.025
+      });
+
+      const burstPt = segments[Math.floor(segments.length * 0.65)];
+      if (burstPt) {
+        spawnParticles(burstPt.x, burstPt.y, palette.stroke, 14, 5.5);
+      }
+
+      lightningEl.style.opacity = '0.95';
+      setTimeout(() => {
+        lightningEl.style.opacity = '0.25';
+      }, 60);
+      setTimeout(() => {
+        lightningEl.style.opacity = '0.82';
+      }, 120);
+      setTimeout(() => {
+        lightningEl.style.opacity = '0';
+      }, 210);
+
+      if (playSound && typeof playTone === 'function') {
+        playTone('thunder');
+      }
+    }
+
+    function spawnStormVolley() {
+      createLightningBolt(true);
+      if (Math.random() < 0.85) {
+        setTimeout(() => {
+          if (isStartScreenActive()) {
+            createLightningBolt(false);
+          }
+        }, 160);
+      }
+      if (Math.random() < 0.55) {
+        setTimeout(() => {
+          if (isStartScreenActive()) {
+            createLightningBolt(false);
+          }
+        }, 340);
+      }
+    }
+
+    function updateBgEffects(now) {
+      if (!isStartScreenActive()) {
+        activeBolts = [];
+        lightningEl.style.opacity = '0';
+        requestAnimationFrame(updateBgEffects);
+        return;
+      }
+
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+      for (const m of bgMotes) {
+        m.x += m.vx + Math.sin(now * 0.002 + m.y * 0.02) * 0.35;
+        m.y += m.vy;
+        if (m.y < -10) {
+          m.y = bgCanvas.height + 10;
+          m.x = Math.random() * bgCanvas.width;
+        }
+        if (m.x < -10) m.x = bgCanvas.width + 10;
+        if (m.x > bgCanvas.width + 10) m.x = -10;
+
+        bgCtx.beginPath();
+        bgCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(${m.hue}, ${m.alpha})`;
+        bgCtx.fill();
+      }
+
+      if (now >= nextBoltTime) {
+        spawnStormVolley();
+        nextBoltTime = now + 1150 + Math.random() * 1450;
+      }
+
+      for (let i = activeBolts.length - 1; i >= 0; i--) {
+        const bolt = activeBolts[i];
+        bgCtx.save();
+        bgCtx.globalAlpha = Math.max(0, bolt.life);
+        bgCtx.strokeStyle = bolt.stroke;
+        bgCtx.shadowColor = bolt.glow;
+        bgCtx.shadowBlur = 22;
+        bgCtx.lineWidth = 3.0;
+        bgCtx.beginPath();
+        bolt.segments.forEach((pt, idx) => {
+          if (idx === 0) bgCtx.moveTo(pt.x, pt.y);
+          else bgCtx.lineTo(pt.x, pt.y);
+        });
+        bgCtx.stroke();
+
+        bgCtx.lineWidth = 1.5;
+        bgCtx.shadowBlur = 13;
+        for (const br of bolt.branches) {
+          bgCtx.beginPath();
+          br.forEach((pt, idx) => {
+            if (idx === 0) bgCtx.moveTo(pt.x, pt.y);
+            else bgCtx.lineTo(pt.x, pt.y);
+          });
+          bgCtx.stroke();
+        }
+        bgCtx.restore();
+
+        bolt.life -= bolt.decay;
+        if (bolt.life <= 0) {
+          activeBolts.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(updateBgEffects);
+    }
+    requestAnimationFrame(updateBgEffects);
+
+    function spawnParticles(x, y, color, count = 24, speed = 6) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.65;
+        const vel = (0.45 + Math.random() * 0.85) * speed;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * vel,
+          vy: Math.sin(angle) * vel - 2.2,
+          life: 1,
+          decay: 0.025 + Math.random() * 0.022,
+          size: 2.5 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    function spawnLogoSparks(rect) {
+      const sparkColors = ['#ef4444', '#facc15', '#f97316', '#e879f9', '#38bdf8', '#ffffff'];
+      for (let i = 0; i < 12; i++) {
+        const sx = rect.left + Math.random() * rect.width;
+        const sy = rect.top + Math.random() * rect.height;
+        const col = sparkColors[Math.floor(Math.random() * sparkColors.length)];
+        spawnParticles(sx, sy, col, 6, 6.8);
+      }
+    }
+
+    function updateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(updateParticles);
+    }
+    updateParticles();
+
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    let tensionDroneOsc1 = null;
+    let tensionDroneOsc2 = null;
+    let tensionGain = null;
+    let tensionPulseInterval = null;
+    let tensionRunning = false;
+
+    let lobbyInterval = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function stopTensionMusic() {
+      tensionRunning = false;
+      if (tensionPulseInterval) {
+        clearInterval(tensionPulseInterval);
+        tensionPulseInterval = null;
+      }
+      if (tensionDroneOsc1) {
+        try { tensionDroneOsc1.stop(); } catch (_) {}
+        tensionDroneOsc1.disconnect();
+        tensionDroneOsc1 = null;
+      }
+      if (tensionDroneOsc2) {
+        try { tensionDroneOsc2.stop(); } catch (_) {}
+        tensionDroneOsc2.disconnect();
+        tensionDroneOsc2 = null;
+      }
+      if (tensionGain) {
+        tensionGain.disconnect();
+        tensionGain = null;
+      }
+    }
+
+    function startTensionMusic() {
+      if (tensionRunning) return;
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+
+      tensionRunning = true;
+      const now = audioCtx.currentTime;
+      tensionGain = audioCtx.createGain();
+      tensionGain.gain.setValueAtTime(0.001, now);
+      tensionGain.gain.exponentialRampToValueAtTime(0.09, now + 0.8);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(210, now);
+
+      tensionDroneOsc1 = audioCtx.createOscillator();
+      tensionDroneOsc1.type = 'sawtooth';
+      tensionDroneOsc1.frequency.setValueAtTime(55, now);
+
+      tensionDroneOsc2 = audioCtx.createOscillator();
+      tensionDroneOsc2.type = 'triangle';
+      tensionDroneOsc2.frequency.setValueAtTime(58.27, now);
+
+      tensionDroneOsc1.connect(filter);
+      tensionDroneOsc2.connect(filter);
+      filter.connect(tensionGain);
+      tensionGain.connect(audioCtx.destination);
+
+      tensionDroneOsc1.start(now);
+      tensionDroneOsc2.start(now);
+
+      let beat = 0;
+      tensionPulseInterval = setInterval(() => {
+        if (!soundEnabled || !tensionRunning || !isStartScreenActive() || !audioCtx || audioCtx.state !== 'running') {
+          return;
+        }
+        const t = audioCtx.currentTime;
+        const pulseOsc = audioCtx.createOscillator();
+        const pulseGain = audioCtx.createGain();
+        pulseOsc.type = 'sine';
+        const freq = (beat % 4 === 3) ? 49 : 65.41;
+        pulseOsc.frequency.setValueAtTime(freq, t);
+        pulseOsc.frequency.exponentialRampToValueAtTime(34, t + 0.24);
+        pulseGain.gain.setValueAtTime(0.11, t);
+        pulseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        pulseOsc.connect(pulseGain);
+        pulseGain.connect(audioCtx.destination);
+        pulseOsc.start(t);
+        pulseOsc.stop(t + 0.27);
+        beat++;
+      }, 620);
+    }
+
+    function stopLobbyMusic() {
+      if (lobbyInterval) {
+        clearInterval(lobbyInterval);
+        lobbyInterval = null;
+      }
+    }
+
+    function playSoftLobbyChord(notes) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+
+      const softFilter = audioCtx.createBiquadFilter();
+      softFilter.type = 'lowpass';
+      softFilter.frequency.setValueAtTime(950, now);
+      softFilter.connect(audioCtx.destination);
+
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        const start = now + idx * 0.09;
+        osc.frequency.setValueAtTime(freq, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(0.042, start + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0008, start + 2.35);
+        osc.connect(g);
+        g.connect(softFilter);
+        osc.start(start);
+        osc.stop(start + 2.4);
+      });
+    }
+
+    function startLobbyMusic() {
+      stopLobbyMusic();
+      if (!soundEnabled) return;
+      initAudio();
+
+      const chords = [
+        [261.63, 329.63, 392.00, 493.88],
+        [220.00, 261.63, 329.63, 392.00],
+        [174.61, 220.00, 261.63, 349.23],
+        [196.00, 246.94, 293.66, 392.00]
+      ];
+      let cIdx = 0;
+      playSoftLobbyChord(chords[cIdx]);
+
+      lobbyInterval = setInterval(() => {
+        if (!soundEnabled || !isPaused || !howToPlayScreen.classList.contains('hidden')) {
+          return;
+        }
+        cIdx = (cIdx + 1) % chords.length;
+        playSoftLobbyChord(chords[cIdx]);
+      }, 2200);
+    }
+
+    function syncScreenMusic() {
+      if (!soundEnabled) {
+        stopTensionMusic();
+        stopLobbyMusic();
+        return;
+      }
+      if (isPaused && howToPlayScreen.classList.contains('hidden')) {
+        stopTensionMusic();
+        startLobbyMusic();
+      } else if (isStartScreenActive() && howToPlayScreen.classList.contains('hidden')) {
+        stopLobbyMusic();
+        startTensionMusic();
+      } else {
+        stopTensionMusic();
+        stopLobbyMusic();
+      }
+    }
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+
+      if (type === 'thunder') {
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.45);
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+        }
+        const whiteNoise = audioCtx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        const rumbleFilter = audioCtx.createBiquadFilter();
+        rumbleFilter.type = 'lowpass';
+        rumbleFilter.frequency.setValueAtTime(140, now);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.14, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+        whiteNoise.connect(rumbleFilter);
+        rumbleFilter.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        whiteNoise.start(now);
+        return;
+      }
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'intro') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.22);
+        osc.frequency.exponentialRampToValueAtTime(165, now + 0.45);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      } else if (type === 'spark') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240 + Math.random() * 260, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      } else if (type === 'click') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(560, now);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } else if (type === 'tick') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      } else if (type === 'vinyl' || type === 'gameover') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.55);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+        osc.start(now);
+        osc.stop(now + 0.56);
+      } else if (type === 'troll') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(460, now);
+        osc.frequency.setValueAtTime(380, now + 0.09);
+        osc.frequency.setValueAtTime(300, now + 0.18);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      } else if (type === 'alarm' || type === 'siren') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.linearRampToValueAtTime(310, now + 0.18);
+        osc.frequency.linearRampToValueAtTime(740, now + 0.36);
+        osc.frequency.linearRampToValueAtTime(290, now + 0.56);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        osc.start(now);
+        osc.stop(now + 0.58);
+      } else if (type === 'boom' || type === 'boss') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.65);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+        osc.start(now);
+        osc.stop(now + 0.68);
+      } else if (type === 'ok' || type === 'levelup') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587, now);
+        osc.frequency.setValueAtTime(784, now + 0.08);
+        osc.frequency.setValueAtTime(1046, now + 0.16);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      }
+    }
+
+    document.getElementById('soundToggle').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggle').textContent = soundEnabled ? '🔊 SES: AÇIK' : '🔇 SES: KAPALI';
+      if (soundEnabled) {
+        initAudio();
+        playTone('click');
+      }
+      syncScreenMusic();
+    });
+
+    let currentStage = 0;
+    let failedRuns = 0;
+    let isGameOverLocked = false;
+    let isPaused = false;
+    let isAtStartScreen = true;
+    let introPlayed = false;
+
+    let elapsedRunSec = 0;
+    let lastRunTick = null;
+    let stageRemainingSec = 0;
+    let stageTotalLimitSec = 0;
+    let lastStageTick = null;
+    let lastTickSec = 99;
+    let activeCleanup = null;
+
+    const startScreen = document.getElementById('startScreen');
+    const howToPlayScreen = document.getElementById('howToPlayScreen');
+    const pauseScreen = document.getElementById('pauseScreen');
+    const logoWrap = document.getElementById('logoPulseTrigger');
+
+    const winEl = document.getElementById('gameWindow');
+    const winTitleText = document.getElementById('winTitleText');
+    const levelLabel = document.getElementById('levelLabel');
+    const stageLabel = document.getElementById('stageLabel');
+    const stageTimerPill = document.getElementById('stageTimerPill');
+    const stageCountdownFill = document.getElementById('stageCountdownFill');
+    const errorLabel = document.getElementById('errorLabel');
+    const moodPill = document.getElementById('moodPill');
+    const timerLabel = document.getElementById('timerLabel');
+    const stageBadge = document.getElementById('stageBadge');
+    const promptText = document.getElementById('promptText');
+    const subText = document.getElementById('subText');
+    const btnArea = document.getElementById('btnArea');
+    const contentArea = document.getElementById('contentArea');
+    const textContainer = document.getElementById('textContainer');
+
+    let logoSparkInterval = null;
+
+    function stopLogoHoverFx() {
+      logoWrap.classList.remove('hover-shake');
+      if (logoSparkInterval) {
+        clearInterval(logoSparkInterval);
+        logoSparkInterval = null;
+      }
+    }
+
+    function startLogoHoverFx() {
+      if (!isAtStartScreen) return;
+      logoWrap.classList.add('hover-shake');
+      const rect = logoWrap.getBoundingClientRect();
+      spawnLogoSparks(rect);
+      if (!logoSparkInterval) {
+        logoSparkInterval = setInterval(() => {
+          if (!isAtStartScreen || startScreen.classList.contains('hidden')) {
+            stopLogoHoverFx();
+            return;
+          }
+          const r = logoWrap.getBoundingClientRect();
+          spawnLogoSparks(r);
+          if (Math.random() < 0.35) playTone('spark');
+        }, 120);
+      }
+    }
+
+    logoWrap.addEventListener('mouseenter', startLogoHoverFx);
+    logoWrap.addEventListener('mouseleave', stopLogoHoverFx);
+
+    function triggerIntroAudioOnce(e) {
+      if (!isAtStartScreen) return;
+      initAudio();
+      if (!tensionRunning) {
+        syncScreenMusic();
+      }
+      if (!introPlayed) {
+        introPlayed = true;
+        playTone('intro');
+      }
+      if (e && e.clientX) {
+        spawnParticles(e.clientX, e.clientY, '#ef4444', 32, 7.5);
+        spawnParticles(e.clientX, e.clientY, '#38bdf8', 18, 6.2);
+      }
+    }
+
+    logoWrap.addEventListener('click', (e) => {
+      triggerIntroAudioOnce(e);
+      spawnLogoSparks(logoWrap.getBoundingClientRect());
+      if (Math.random() < 0.65) createLightningBolt(false);
+    });
+
+    startScreen.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      if (!introPlayed || !tensionRunning) {
+        triggerIntroAudioOnce(e);
+      } else if (e.clientX) {
+        spawnParticles(e.clientX, e.clientY, '#ffffff', 12, 4.5);
+      }
+    });
+
+    let titleClicks = 0;
+    document.getElementById('titleSecret').addEventListener('click', () => {
+      titleClicks++;
+      if (titleClicks >= 5) {
+        document.getElementById('devBar').classList.toggle('active');
+        titleClicks = 0;
+      }
+    });
+
+    function resetRunTimer() {
+      elapsedRunSec = 0;
+      lastRunTick = performance.now();
+      timerLabel.textContent = '00.0s';
+    }
+
+    function startStageCountdown(limitSeconds) {
+      stageTotalLimitSec = limitSeconds || 0;
+      stageRemainingSec = stageTotalLimitSec;
+      lastStageTick = performance.now();
+      lastTickSec = Math.ceil(stageTotalLimitSec);
+      stageTimerPill.classList.remove('panic');
+      stageCountdownFill.classList.remove('panic');
+
+      if (!stageTotalLimitSec || stageTotalLimitSec <= 0) {
+        stageTimerPill.textContent = '⏳ ∞';
+        stageCountdownFill.style.width = '100%';
+      } else {
+        stageTimerPill.textContent = `⏳ ${stageTotalLimitSec.toFixed(1)}s`;
+        stageCountdownFill.style.width = '100%';
+      }
+    }
+
+    function updateClocks(now) {
+      if (!isPaused && !isAtStartScreen && !isGameOverLocked) {
+        if (currentStage >= 1 && currentStage < stages.length - 1) {
+          if (lastRunTick !== null) {
+            elapsedRunSec += Math.min(0.25, (now - lastRunTick) / 1000);
+          }
+          timerLabel.textContent = elapsedRunSec.toFixed(1) + 's';
+        }
+        lastRunTick = now;
+
+        if (stageTotalLimitSec > 0) {
+          if (lastStageTick !== null) {
+            const dt = Math.min(0.25, (now - lastStageTick) / 1000);
+            stageRemainingSec = Math.max(0, stageRemainingSec - dt);
+          }
+          lastStageTick = now;
+
+          const pct = Math.max(0, (stageRemainingSec / stageTotalLimitSec) * 100);
+          stageTimerPill.textContent = `⏳ ${stageRemainingSec.toFixed(1)}s`;
+          stageCountdownFill.style.width = pct + '%';
+
+          if (stageRemainingSec <= 2.5 && stageRemainingSec > 0) {
+            stageTimerPill.classList.add('panic');
+            stageCountdownFill.classList.add('panic');
+            const secInt = Math.ceil(stageRemainingSec);
+            if (secInt < lastTickSec) {
+              lastTickSec = secInt;
+              playTone('tick');
+            }
+          }
+
+          if (stageRemainingSec <= 0) {
+            stageTotalLimitSec = 0;
+            triggerGameOver('SÜRE DOLDU! Çok yavaş kaldın, tek hata = en başa!');
+          }
+        } else {
+          lastStageTick = now;
+        }
+      } else {
+        lastRunTick = now;
+        lastStageTick = now;
+      }
+
+      requestAnimationFrame(updateClocks);
+    }
+    requestAnimationFrame(updateClocks);
+
+    function pauseGame() {
+      if (isAtStartScreen || isGameOverLocked || isPaused) return;
+      isPaused = true;
+      lastRunTick = null;
+      lastStageTick = null;
+      initAudio();
+      playTone('click');
+      pauseScreen.classList.remove('hidden');
+      syncScreenMusic();
+    }
+
+    function resumeGame() {
+      if (!isPaused) return;
+      isPaused = false;
+      lastRunTick = performance.now();
+      lastStageTick = performance.now();
+      playTone('click');
+      pauseScreen.classList.add('hidden');
+      syncScreenMusic();
+    }
+
+    function openHowToPlay() {
+      initAudio();
+      playTone('click');
+      howToPlayScreen.classList.remove('hidden');
+      syncScreenMusic();
+    }
+
+    function closeHowToPlay() {
+      playTone('click');
+      howToPlayScreen.classList.add('hidden');
+      if (isPaused) {
+        lastRunTick = performance.now();
+        lastStageTick = performance.now();
+      }
+      syncScreenMusic();
+    }
+
+    function startNewGameFromMenu() {
+      stopLogoHoverFx();
+      stopTensionMusic();
+      clearNeonTrail();
+      initAudio();
+      playTone('levelup');
+      isAtStartScreen = false;
+      isPaused = false;
+      isGameOverLocked = false;
+      document.body.classList.remove('start-mode');
+      startScreen.classList.add('hidden');
+      pauseScreen.classList.add('hidden');
+      howToPlayScreen.classList.add('hidden');
+      syncScreenMusic();
+      resetRunTimer();
+      loadStage(1, true);
+    }
+
+    function returnToMainMenu() {
+      playTone('click');
+      if (activeCleanup) {
+        activeCleanup();
+        activeCleanup = null;
+      }
+      clearNeonTrail();
+      isPaused = false;
+      isGameOverLocked = false;
+      isAtStartScreen = true;
+      introPlayed = false;
+      stageTotalLimitSec = 0;
+      nextBoltTime = performance.now() + 450;
+      document.body.classList.add('start-mode');
+      pauseScreen.classList.add('hidden');
+      howToPlayScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+      loadStage(0, false);
+      syncScreenMusic();
+    }
+
+    document.getElementById('btnStartNewGame').addEventListener('click', startNewGameFromMenu);
+    document.getElementById('btnOpenHowFromStart').addEventListener('click', openHowToPlay);
+    document.getElementById('btnCloseHow').addEventListener('click', closeHowToPlay);
+    document.getElementById('pauseBtn').addEventListener('click', () => {
+      if (isPaused) resumeGame();
+      else pauseGame();
+    });
+    document.getElementById('btnResumeGame').addEventListener('click', resumeGame);
+    document.getElementById('btnOpenHowFromPause').addEventListener('click', openHowToPlay);
+    document.getElementById('btnRestartFromPause').addEventListener('click', startNewGameFromMenu);
+    document.getElementById('btnMainMenuFromPause').addEventListener('click', returnToMainMenu);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (!howToPlayScreen.classList.contains('hidden')) {
+          closeHowToPlay();
+        } else if (isPaused) {
+          resumeGame();
+        } else if (!isAtStartScreen && !isGameOverLocked) {
+          pauseGame();
+        }
+      }
+    });
+
+    function updateMoodDisplay() {
+      moodPill.textContent = failedRuns > 0 ? `${failedRuns}X ELENDİ 💀` : 'TEK HAK 💀';
+      document.documentElement.style.setProperty('--tilt-glow', failedRuns > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0)');
+      document.documentElement.style.setProperty('--pulse-speed', '0.9s');
+    }
+
+    function triggerGameOver(reasonMsg, event = null) {
+      if (isGameOverLocked) return;
+      isGameOverLocked = true;
+      stageTotalLimitSec = 0;
+
+      if (activeCleanup) {
+        activeCleanup();
+        activeCleanup = null;
+      }
+      failedRuns++;
+      errorLabel.textContent = `ELENME: ${failedRuns}`;
+      updateMoodDisplay();
+      playTone('vinyl');
+
+      const rect = winEl.getBoundingClientRect();
+      const px = event && event.clientX ? event.clientX : rect.left + rect.width / 2;
+      const py = event && event.clientY ? event.clientY : rect.top + rect.height / 2;
+      spawnParticles(px, py, '#ef4444', 42, 9);
+
+      document.body.classList.remove('nightmare', 'hell');
+      winEl.classList.remove('mirrored', 'shake');
+      void winEl.offsetWidth;
+      winEl.classList.add('shake');
+      document.body.classList.add('flash-red');
+      setTimeout(() => document.body.classList.remove('flash-red'), 380);
+
+      levelLabel.textContent = 'GAME OVER';
+      stageLabel.textContent = 'BEKLEMEDE';
+      stageTimerPill.textContent = '⏳ 0.0s';
+      stageCountdownFill.style.width = '0%';
+      stageBadge.textContent = '💀 GAME OVER — YENİDEN BAŞLATMAK İÇİN BUTONA BAS';
+      promptText.textContent = 'GAME OVER! Yeni oyuna başlamak için butona bas.';
+      subText.textContent = reasonMsg || 'Oyun otomatik başlamaz; hazır olduğunda butona tıkla.';
+      btnArea.innerHTML = '';
+
+      const box = document.createElement('div');
+      box.className = 'result-box';
+      box.innerHTML = `
+        > DURUM        : <span style="color:#ef4444;font-weight:bold;">ELENDİN (GAME OVER)</span><br>
+        > TOPLAM ELENME: <b>${failedRuns} KEZ</b><br>
+        > SON SÜRE     : <b>${elapsedRunSec.toFixed(1)}s</b>
+      `;
+
+      const retryBtn = makeBtn('▶ Yeni Oyuna Başla', 'btn-red', () => {
+        isGameOverLocked = false;
+        resetRunTimer();
+        loadStage(1, true);
+      });
+
+      const menuBtn = makeBtn('Ana Giriş Ekranı', 'btn-ghost', () => {
+        returnToMainMenu();
+      });
+
+      btnArea.append(box, retryBtn, menuBtn);
+    }
+
+    function triggerError(msg, _ignoredReset = null, event = null) {
+      triggerGameOver(msg, event);
+    }
+
+    function triggerSuccess(event = null) {
+      if (isGameOverLocked) return;
+      stageTotalLimitSec = 0;
+      playTone('levelup');
+      const rect = winEl.getBoundingClientRect();
+      const px = event && event.clientX ? event.clientX : rect.left + rect.width / 2;
+      const py = event && event.clientY ? event.clientY : rect.top + rect.height / 2;
+      spawnParticles(px, py, '#22c55e', 22, 6);
+
+      document.body.classList.add('flash-green');
+      setTimeout(() => document.body.classList.remove('flash-green'), 220);
+      loadStage(currentStage + 1);
+    }
+
+    function prevStage() {
+      if (currentStage > 0) loadStage(currentStage - 1);
+    }
+
+    function nextStage() {
+      if (currentStage < stages.length - 1) loadStage(currentStage + 1);
+    }
+
+    function jumpToStage(idx) {
+      stopLogoHoverFx();
+      stopTensionMusic();
+      clearNeonTrail();
+      isAtStartScreen = false;
+      isPaused = false;
+      isGameOverLocked = false;
+      document.body.classList.remove('start-mode');
+      startScreen.classList.add('hidden');
+      pauseScreen.classList.add('hidden');
+      syncScreenMusic();
+      if (elapsedRunSec === 0) resetRunTimer();
+      loadStage(idx);
+    }
+
+    const stages = [
+      {
+        level: 1, stageNum: 0, totalInLevel: 10, timeLimit: 0,
+        badge: 'TEK HATA & GERİ SAYIM PROTOKOLÜ',
+        prompt: 'Yanlış yapma hakkın YOK ve her aşamada 25 SANİYE GERİ SAYIM var! Süre biterse de Seviye 1 • Aşama 1\'e dönersin.',
+        sub: 'Hazırsan başla, gözünü kronometreden ayırma.',
+        render() {
+          btnArea.appendChild(makeBtn('Başla (Tek Hak + 25s Süre)', 'btn-blue', (e) => {
+            resetRunTimer();
+            triggerSuccess(e);
+          }));
+        }
+      },
+      {
+        level: 1, stageNum: 1, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 1',
+        prompt: 'Süre bitmeden "Devam Et" butonuna bas!',
+        sub: '25 saniyen var.',
+        render() {
+          btnArea.appendChild(makeBtn('Devam Et', 'btn-blue', (e) => triggerSuccess(e)));
+        }
+      },
+      {
+        level: 1, stageNum: 2, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 2',
+        prompt: '2 + 2 kaç eder?',
+        sub: '25 saniyen var; oyalanırsan süre biter, en başa dönersin!',
+        render() {
+          let confirmStep = 0;
+          const b1 = makeBtn('3', '', (e) => triggerError('Matematik hocan şu an ağlıyor. En başa!', null, e));
+          const b2 = makeBtn('4', 'btn-blue', (e) => {
+            confirmStep++;
+            if (confirmStep === 1) {
+              playTone('troll');
+              promptText.textContent = 'Emin misin? Bak son kararın mı?';
+              subText.textContent = 'Süre akıyor, hızlı onayla!';
+              b1.textContent = 'Vazgeçtim (3)';
+              b2.textContent = 'Evet, 4!';
+            } else if (confirmStep === 2) {
+              playTone('troll');
+              promptText.textContent = 'Gerçekten emin misin? Herkes 4 diyor diye mi seçtin?';
+              b2.textContent = 'Eminim kardeşim bas geç';
+            } else if (confirmStep === 3) {
+              playTone('troll');
+              promptText.textContent = 'Son kez onayla:';
+              b2.textContent = 'ONAYLIYORUM';
+            } else {
+              triggerSuccess(e);
+            }
+          });
+          btnArea.append(b1, b2);
+        }
+      },
+      {
+        level: 1, stageNum: 3, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 3',
+        prompt: '"Yakala Beni" butonuna bas!',
+        sub: '25 saniye bitmeden 4 kaçışı yakala!',
+        render() {
+          let dodges = 0;
+          const btn = makeBtn('Yakala Beni', 'btn-blue', (e) => {
+            if (dodges < 4) dodge();
+            else triggerSuccess(e);
+          });
+          function dodge() {
+            dodges++;
+            playTone('troll');
+            const maxX = Math.max(20, btnArea.clientWidth - btn.offsetWidth - 10);
+            const maxY = Math.max(10, btnArea.clientHeight - btn.offsetHeight - 5);
+            const rx = Math.floor((Math.random() - 0.5) * maxX);
+            const ry = Math.floor((Math.random() - 0.5) * maxY);
+            btn.style.transform = `translate(${rx}px, ${ry}px)`;
+            const taunts = ['Çok yavaştın!', 'Hoppala, buradayım!', 'Süre azalıyor!', 'Tamam şimdi bas!'];
+            subText.textContent = taunts[dodges - 1] || 'Hadi bas!';
+          }
+          btn.addEventListener('mouseenter', () => { if (dodges < 4) dodge(); });
+          btnArea.appendChild(btn);
+        }
+      },
+      {
+        level: 1, stageNum: 4, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 4',
+        prompt: 'MAVİ yazan butona bas. Rengine aldanma!',
+        sub: '25 saniyen var; panik yapıp yanlış renge basma.',
+        render() {
+          btnArea.append(
+            makeBtn('KIRMIZI', 'btn-blue', (e) => triggerError('Rengine aldandın! "MAVİ yazan" dedik.', null, e)),
+            makeBtn('YEŞİL', 'btn-red', (e) => triggerError('Bunun üstünde YEŞİL yazıyor kanka...', null, e)),
+            makeBtn('MAVİ', 'btn-green', (e) => triggerSuccess(e))
+          );
+        }
+      },
+      {
+        level: 1, stageNum: 5, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 5',
+        prompt: 'SAKİN OL VE 5 SANİYE HİÇBİR ŞEYE BASMA!',
+        sub: 'Ekranda ne çıkarsa çıksın dokunma. (Aşama süresi: 25s)',
+        render() {
+          let sec = 5;
+          const baitBtn = makeBtn('Süre Doldu, Bas!', 'btn-green', (e) => {
+            clearInterval(iv);
+            triggerError('5 saniye bile sabredemedin mi?', null, e);
+          });
+          baitBtn.style.display = 'none';
+          btnArea.appendChild(baitBtn);
+
+          const countDisplay = document.createElement('div');
+          countDisplay.style.cssText = 'font-size:32px;font-weight:bold;font-family:monospace;color:#38bdf8;';
+          countDisplay.textContent = '5...';
+          btnArea.appendChild(countDisplay);
+
+          const iv = setInterval(() => {
+            if (isPaused) return;
+            sec--;
+            if (sec === 3) {
+              countDisplay.textContent = '3...';
+              baitBtn.style.display = 'inline-block';
+              subText.textContent = 'Hemen bas, fırsat kaçıyor!';
+            } else if (sec === 1) {
+              countDisplay.textContent = '1...';
+              baitBtn.textContent = 'SON SANİYE BAS!';
+              baitBtn.className = 'game-btn btn-red';
+            } else if (sec <= 0) {
+              clearInterval(iv);
+              triggerSuccess();
+            } else {
+              countDisplay.textContent = `${sec}...`;
+            }
+          }, 950);
+          activeCleanup = () => clearInterval(iv);
+        }
+      },
+      {
+        level: 1, stageNum: 6, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 6',
+        prompt: 'Butonu tam 1.50 ile 1.90 saniye arası basılı tut.',
+        sub: '25 saniyen var; tek seferde tuttur!',
+        render() {
+          let pressStart = 0, raf = null;
+          const btn = makeBtn('Basılı Tut', 'btn-blue', () => {});
+          const meter = document.createElement('div');
+          meter.className = 'hold-meter';
+          const fill = document.createElement('div');
+          fill.className = 'hold-fill';
+          meter.appendChild(fill);
+
+          const startHold = (e) => {
+            e.preventDefault();
+            pressStart = performance.now();
+            subText.textContent = 'Tutuluyor...';
+            const tick = () => {
+              const elapsed = (performance.now() - pressStart) / 1000;
+              fill.style.width = Math.min(100, (elapsed / 2.2) * 100) + '%';
+              fill.style.background = elapsed > 1.9 ? '#ef4444' : elapsed >= 1.5 ? '#22c55e' : '#3b82f6';
+              raf = requestAnimationFrame(tick);
+            };
+            raf = requestAnimationFrame(tick);
+          };
+
+          const endHold = () => {
+            if (!pressStart) return;
+            cancelAnimationFrame(raf);
+            const duration = (performance.now() - pressStart) / 1000;
+            pressStart = 0;
+            if (duration >= 1.50 && duration <= 1.90) {
+              subText.textContent = `Tam ${duration.toFixed(2)}s! İnanılmaz.`;
+              setTimeout(() => triggerSuccess(), 250);
+            } else {
+              triggerError(`Süre: ${duration.toFixed(2)}s. Hedefi tutturamadın!`);
+            }
+          };
+
+          btn.addEventListener('mousedown', startHold);
+          btn.addEventListener('touchstart', startHold, { passive: false });
+          window.addEventListener('mouseup', endHold);
+          window.addEventListener('touchend', endHold);
+          activeCleanup = () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener('mouseup', endHold);
+            window.removeEventListener('touchend', endHold);
+          };
+          btnArea.append(btn, meter);
+        }
+      },
+      {
+        level: 1, stageNum: 7, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 7',
+        prompt: '"İlerle" butonuna bas. "Geri Dön"e basarsan elenirsin!',
+        sub: '25 saniyen var; yerleri değişebilir.',
+        render() {
+          let swapped = false;
+          const bLeft = makeBtn('İlerle', 'btn-green', (e) => {
+            if (!swapped) swapButtons();
+            else triggerSuccess(e);
+          });
+          const bRight = makeBtn('Geri Dön', 'btn-red', (e) => {
+            triggerError('Geri Dön dedik, gerçekten bastın!', null, e);
+          });
+          function swapButtons() {
+            swapped = true;
+            playTone('troll');
+            btnArea.insertBefore(bRight, bLeft);
+            subText.textContent = 'Pardon, butonların yeri kaymış. Şimdi bas.';
+          }
+          bLeft.addEventListener('mouseenter', () => { if (!swapped) swapButtons(); });
+          btnArea.append(bLeft, bRight);
+        }
+      },
+      {
+        level: 1, stageNum: 8, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 8',
+        prompt: 'Gerçek "Onayla" butonunu bul ve bas.',
+        sub: '25 saniyen var; gerçeğini seç!',
+        render() {
+          let splitDone = false;
+          const mainBtn = makeBtn('Onayla', 'btn-blue', () => {
+            if (!splitDone) {
+              splitDone = true;
+              playTone('troll');
+              subText.textContent = 'Eyvah, buton bölündü! Hangisi gerçek acaba?';
+              mainBtn.textContent = 'Onaylandı ✓';
+              mainBtn.onclick = (e) => triggerError('Bu sahte onaydı!', null, e);
+              btnArea.append(
+                makeBtn('Onayla (Kesin)', '', (e) => triggerError('Kesin yazan şeye hiç güvenilir mi?', null, e)),
+                makeBtn('İptal Et', 'btn-red', (e) => triggerError('Adı üstünde iptal...', null, e)),
+                makeBtn('onayla', 'btn-ghost', (e) => triggerSuccess(e))
+              );
+            }
+          });
+          btnArea.appendChild(mainBtn);
+        }
+      },
+      {
+        level: 1, stageNum: 9, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 9',
+        prompt: 'Az önce 2. aşamada "2 + 2 = 4" demiştin. Hâlâ arkasında mısın?',
+        sub: '25 saniyen var; karar ver!',
+        render() {
+          const b1 = makeBtn('Evet, hâlâ 4!', 'btn-blue', () => {
+            playTone('troll');
+            promptText.textContent = 'Yanlış cevap. Bu evrende şu an 2 + 2 = 5.';
+            subText.textContent = 'Uyum sağlamak zorundasın.';
+            b1.textContent = 'Tamam 5 olsun';
+            b1.onclick = (e) => triggerSuccess(e);
+          });
+          const b2 = makeBtn('Hayır, özür dilerim', '', (e) => {
+            triggerError('Kendi fikrini hemen sattın!', null, e);
+          });
+          btnArea.append(b1, b2);
+        }
+      },
+      {
+        level: 1, stageNum: 10, totalInLevel: 10, timeLimit: 25.0,
+        badge: 'SEVİYE 1 • AŞAMA 10/10',
+        prompt: 'TEBRİKLER! Seviye 1 bitti. Skoru görmek için bas.',
+        sub: '25 saniyen var; son saniyede tuzağa düşme!',
+        render() {
+          let fakeDone = false;
+          const finishBtn = makeBtn('Testi Bitir', 'btn-green', (e) => {
+            if (!fakeDone) {
+              fakeDone = true;
+              playTone('troll');
+              stageBadge.textContent = 'SON BİR ŞAKA :)';
+              promptText.textContent = 'Cidden bu kadar kolay biteceğini mi sandın?';
+              subText.textContent = 'Son kural: "Başa Dön" butonuna basarsan Seviye 1 biter.';
+              finishBtn.textContent = 'Başa Dön (Seviye 1)';
+              finishBtn.className = 'game-btn btn-red';
+              btnArea.appendChild(makeBtn('Oyunu Kazan', 'btn-green', (ev) => {
+                triggerError('Yönergeyi okumadın! "Başa Dön"e basacaktın!', null, ev);
+              }));
+            } else {
+              triggerSuccess(e);
+            }
+          });
+          btnArea.appendChild(finishBtn);
+        }
+      },
+      {
+        level: 2, stageNum: 0, totalInLevel: 9, timeLimit: 0,
+        badge: 'SİSTEM ANALİZİ',
+        prompt: 'Seviye 1 Hatasız Geçildi! Seviye 2 hazırlanıyor...',
+        sub: 'Her aşama için 25 saniye süren var!',
+        render() {
+          const box = document.createElement('div');
+          box.className = 'result-box';
+          box.innerHTML = `
+            > SEVİYE 1 SÜRESİ : <b>${timerLabel.textContent}</b><br>
+            > HATA HAKKI      : <span style="color:#ef4444;">0 (TEK HAK + 25S SÜRE)</span><br>
+            > DURUM            : <span style="color:#4ade80;">İŞKENCE MODU YÜKLENİYOR</span>
+          `;
+          btnArea.appendChild(box);
+
+          const to = setTimeout(() => {
+            playTone('siren');
+            spawnParticles(window.innerWidth / 2, window.innerHeight / 2, '#ef4444', 45, 9);
+            document.body.classList.add('nightmare');
+            winTitleText.textContent = 'TILT.EXE [İŞKENCE MODU]';
+            stageBadge.textContent = '⚠️ UYARI: SİNİR KRİZİ PROTOKOLÜ';
+            promptText.textContent = 'Isınma turu bitti! Şimdi başlıyor: SEVİYE 2';
+            subText.textContent = 'Hata yaparsan veya 25 saniyeyi geçirirsen Seviye 1 • Aşama 1!';
+            btnArea.innerHTML = '';
+            const enterBtn = makeBtn('Kâbusa Başla (Seviye 2)', 'btn-red', (e) => {
+              e.stopPropagation();
+              triggerSuccess(e);
+            });
+            btnArea.appendChild(enterBtn);
+          }, 2000);
+          activeCleanup = () => clearTimeout(to);
+        }
+      },
+      {
+        level: 2, stageNum: 1, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 1 [KÖR UÇUŞ]',
+        prompt: 'Görünmez butonu bul ve bas!',
+        sub: '25 saniyen var; boşa basarsan direkt elenirsin!',
+        render() {
+          const stageStartTime = performance.now();
+          btnArea.style.minHeight = '145px';
+          btnArea.style.border = '2px dashed rgba(255,255,255,0.25)';
+          btnArea.style.borderRadius = '8px';
+          btnArea.style.width = '100%';
+
+          const secretBtn = document.createElement('button');
+          secretBtn.style.cssText = `
+            position: absolute;
+            width: 68px;
+            height: 44px;
+            opacity: 0;
+            cursor: pointer;
+            left: ${15 + Math.random() * 65}%;
+            top: ${15 + Math.random() * 55}%;
+            z-index: 5;
+          `;
+          secretBtn.onclick = (e) => {
+            e.stopPropagation();
+            secretBtn.style.opacity = '1';
+            secretBtn.className = 'game-btn btn-green';
+            secretBtn.textContent = 'BULDUN!';
+            setTimeout(() => triggerSuccess(e), 250);
+          };
+
+          const missClick = (e) => {
+            if (performance.now() - stageStartTime < 180) return;
+            if (e.target !== secretBtn) {
+              triggerError('Boşa bastın! Kör müsün kanka?', null, e);
+            }
+          };
+
+          const onMove = (e) => {
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const r = secretBtn.getBoundingClientRect();
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            const dist = Math.hypot(clientX - cx, clientY - cy);
+            if (dist < 55) {
+              subText.textContent = '🔥🔥 YANIYORSUN! TAM ORASI!';
+              btnArea.style.borderColor = '#22c55e';
+            } else if (dist < 120) {
+              subText.textContent = '🌡️ Ilık... Çok yaklaştın...';
+              btnArea.style.borderColor = '#eab308';
+            } else {
+              subText.textContent = '❄️ Buz gibi... Çok uzaksın.';
+              btnArea.style.borderColor = 'rgba(255,255,255,0.25)';
+            }
+          };
+
+          btnArea.addEventListener('click', missClick);
+          btnArea.addEventListener('mousemove', onMove);
+          btnArea.addEventListener('touchmove', onMove);
+          btnArea.appendChild(secretBtn);
+
+          activeCleanup = () => {
+            btnArea.style.border = '';
+            btnArea.style.minHeight = '';
+            btnArea.style.width = '';
+            btnArea.removeEventListener('click', missClick);
+            btnArea.removeEventListener('mousemove', onMove);
+            btnArea.removeEventListener('touchmove', onMove);
+          };
+        }
+      },
+      {
+        level: 2, stageNum: 2, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 2 [KİMLİK BUNALIMI]',
+        prompt: 'Sadece üstünde "EVET" yazan butona bas!',
+        sub: '25 saniyen var; yerleri değişiyor!',
+        render() {
+          const labels = ['HAYIR', 'BELKİ', 'EVET', 'ASLA'];
+          const btns = labels.map(() => makeBtn('', '', () => {}));
+          btns.forEach(b => btnArea.appendChild(b));
+
+          function shuffle() {
+            const shuffled = [...labels].sort(() => Math.random() - 0.5);
+            const colors = ['btn-blue', 'btn-red', 'btn-green', 'btn-yellow'];
+            btns.forEach((b, i) => {
+              const txt = shuffled[i];
+              b.textContent = txt;
+              b.className = 'game-btn ' + colors[Math.floor(Math.random() * colors.length)];
+              b.onclick = (e) => {
+                if (txt === 'EVET') {
+                  clearInterval(iv);
+                  triggerSuccess(e);
+                } else {
+                  triggerError(`"${txt}" yazıyordu! Gözlerin mi bozuldu?`, null, e);
+                }
+              };
+            });
+          }
+
+          shuffle();
+          const iv = setInterval(() => {
+            if (!isPaused) shuffle();
+          }, 720);
+          activeCleanup = () => clearInterval(iv);
+        }
+      },
+      {
+        level: 2, stageNum: 3, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 3 [SADAKAT TESTİ]',
+        prompt: 'Bu oyunda yanlış yapan veya süreyi bitirenin cezası nedir?',
+        sub: '25 saniyen var!',
+        render() {
+          btnArea.append(
+            makeBtn('1 Aşama Geri', '', (e) => triggerError('Keşke öyle olsaydı! Direkt en başa!', null, e)),
+            makeBtn('Seviye Başına Dönüş', '', (e) => triggerError('Hayır! Seviye 1 • Aşama 1\'e dönersin!', null, e)),
+            makeBtn('Direkt 1. Seviye 1. Aşama', 'btn-red', (e) => triggerSuccess(e)),
+            makeBtn('Hiçbir Şey', '', (e) => triggerError('Saf olma kanka, en başa!', null, e))
+          );
+        }
+      },
+      {
+        level: 2, stageNum: 4, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 4 [CERRAH ELİ]',
+        prompt: 'Butonu tam 2.45 ile 2.65 saniye arası basılı tut!',
+        sub: '25 saniyen var; çubuk erken doluyor!',
+        render() {
+          let pressStart = 0, raf = null;
+          const btn = makeBtn('Sabırla Tut', 'btn-red', () => {});
+          const meter = document.createElement('div');
+          meter.className = 'hold-meter';
+          const fill = document.createElement('div');
+          fill.className = 'hold-fill';
+          meter.appendChild(fill);
+
+          const startHold = (e) => {
+            e.preventDefault();
+            pressStart = performance.now();
+            subText.textContent = 'Sakın bırakma...';
+            const tick = () => {
+              const elapsed = (performance.now() - pressStart) / 1000;
+              const fakePct = Math.min(100, (elapsed / 1.8) * 100);
+              fill.style.width = fakePct + '%';
+              fill.style.background = elapsed > 2.65 ? '#ef4444' : elapsed >= 2.45 ? '#22c55e' : '#eab308';
+              raf = requestAnimationFrame(tick);
+            };
+            raf = requestAnimationFrame(tick);
+          };
+
+          const endHold = () => {
+            if (!pressStart) return;
+            cancelAnimationFrame(raf);
+            const duration = (performance.now() - pressStart) / 1000;
+            pressStart = 0;
+            if (duration >= 2.45 && duration <= 2.65) {
+              subText.textContent = `${duration.toFixed(2)}s! İnsanüstü refleks!`;
+              setTimeout(() => triggerSuccess(), 250);
+            } else {
+              triggerError(`Süre: ${duration.toFixed(2)}s! Çubuğa kandın değil mi?`);
+            }
+          };
+
+          btn.addEventListener('mousedown', startHold);
+          btn.addEventListener('touchstart', startHold, { passive: false });
+          window.addEventListener('mouseup', endHold);
+          window.addEventListener('touchend', endHold);
+          activeCleanup = () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener('mouseup', endHold);
+            window.removeEventListener('touchend', endHold);
+          };
+          btnArea.append(btn, meter);
+        }
+      },
+      {
+        level: 2, stageNum: 5, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 5 [SİNİR HARBİ]',
+        prompt: '6 SANİYE BOYUNCA EKRANA DOKUNMA!',
+        sub: 'Dokunduğun an Seviye 1 • Aşama 1\'e uçarsın. (Aşama süresi: 25s)',
+        render() {
+          let sec = 6;
+          const countEl = document.createElement('div');
+          countEl.style.cssText = 'font-size:34px;font-weight:bold;font-family:monospace;color:#ef4444;';
+          countEl.textContent = '6';
+          btnArea.appendChild(countEl);
+
+          const bait1 = makeBtn('Bağlantı Koptu! Yeniden Bağlan', 'btn-blue', (e) => {
+            clearInterval(iv);
+            triggerError('Sahte uyarıya kandın! En başa!', null, e);
+          });
+          bait1.style.display = 'none';
+          btnArea.appendChild(bait1);
+
+          const iv = setInterval(() => {
+            if (isPaused) return;
+            sec--;
+            countEl.textContent = sec > 0 ? sec : '0';
+            if (sec === 4) {
+              playTone('siren');
+              bait1.style.display = 'inline-block';
+              subText.textContent = '⚠️ İnternet bağlantınız kesildi!';
+            } else if (sec === 2) {
+              bait1.textContent = 'Tebrikler Kazandınız! Tıkla';
+              bait1.className = 'game-btn btn-green';
+              subText.textContent = 'Süre bitti, ödülünü al!';
+            } else if (sec <= 0) {
+              clearInterval(iv);
+              triggerSuccess();
+            }
+          }, 950);
+          activeCleanup = () => clearInterval(iv);
+        }
+      },
+      {
+        level: 2, stageNum: 6, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 6 [ÇİFT KİLİT]',
+        prompt: 'Önce "1. KİLİT"e, sonra 0.85 saniye içinde "2. KİLİT"e bas!',
+        sub: 'Toplam 25 saniyen var!',
+        render() {
+          let lock1Time = 0;
+          const b1 = makeBtn('1. KİLİT', 'btn-blue', () => {
+            lock1Time = performance.now();
+            b1.textContent = '1. AÇIK ✓';
+            b2.style.transform = `translate(${(Math.random() - 0.5) * 90}px, ${(Math.random() - 0.5) * 40}px) scale(0.84)`;
+            subText.textContent = 'Çabuk 2. kilide bas!';
+          });
+          const b2 = makeBtn('2. KİLİT', 'btn-yellow', (e) => {
+            if (!lock1Time) {
+              triggerError('Önce 1. kilidi açman lazım!', null, e);
+              return;
+            }
+            const diff = (performance.now() - lock1Time) / 1000;
+            if (diff <= 0.85) {
+              triggerSuccess(e);
+            } else {
+              triggerError(`Çok yavaştın (${diff.toFixed(2)}s)! En başa!`, null, e);
+            }
+          });
+          btnArea.append(b1, b2);
+        }
+      },
+      {
+        level: 2, stageNum: 7, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 7 [TERS PSİKOLOJİ]',
+        prompt: 'Kırmızı butona BASMA, Mavi butona BASMA, Yeşil butona BASMA!',
+        sub: '25 saniyen var; doğru butonu bul!',
+        render() {
+          btnArea.append(
+            makeBtn('Kırmızı', 'btn-red', (e) => triggerError('Basma dedik!', null, e)),
+            makeBtn('Mavi', 'btn-blue', (e) => triggerError('Buna da basma dedik!', null, e)),
+            makeBtn('Yeşil', 'btn-green', (e) => triggerError('Dinlemiyor musun? Basma!', null, e))
+          );
+          const tiny = makeBtn('siyah', 'btn-ghost', (e) => triggerSuccess(e));
+          tiny.style.fontSize = '10px';
+          tiny.style.padding = '4px 7px';
+          btnArea.appendChild(tiny);
+        }
+      },
+      {
+        level: 2, stageNum: 8, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 8 [SON DİRENİŞ]',
+        prompt: '"TILT.EXE benden daha zeki" butonuna 5 kez bas.',
+        sub: '25 saniyede 5 kez yakala!',
+        render() {
+          let hits = 0;
+          const btn = makeBtn('TILT.EXE benden daha zeki (0/5)', 'btn-red', (e) => {
+            hits++;
+            if (hits >= 5) {
+              triggerSuccess(e);
+              return;
+            }
+            playTone('troll');
+            btn.textContent = `TILT.EXE benden daha zeki (${hits}/5)`;
+            const maxX = Math.max(30, btnArea.clientWidth - 180);
+            const maxY = Math.max(20, btnArea.clientHeight - 50);
+            btn.style.transform = `translate(${(Math.random() - 0.5) * maxX}px, ${(Math.random() - 0.5) * maxY}px) scale(${1 - hits * 0.07})`;
+            const msgs = [
+              'Güzel, itiraf etmeye başladın...',
+              'Süre akıyor, hızlan!',
+              'Parmakların titriyor mu?',
+              'Son 1 tane kaldı!'
+            ];
+            subText.textContent = msgs[hits - 1];
+          });
+          btnArea.appendChild(btn);
+        }
+      },
+      {
+        level: 2, stageNum: 9, totalInLevel: 9, timeLimit: 25.0,
+        badge: 'SEVİYE 2 • AŞAMA 9/9',
+        prompt: 'Seviye 2 bitti! Seviye 3\'e geçmek için bas:',
+        sub: '25 saniyen var, yanlış tuş en başa atar!',
+        render() {
+          const resetTrap = makeBtn('Oyunu Bitir ve Çık', 'btn-green', (e) => {
+            triggerError('TUZAK! Yanlış tuş! En başa uçuyorsun...', null, e);
+          });
+          const realWin = makeBtn('Seviye 3\'e Geç', 'btn-blue', (e) => triggerSuccess(e));
+          btnArea.append(resetTrap, realWin);
+        }
+      },
+      {
+        level: 3, stageNum: 0, totalInLevel: 11, timeLimit: 0,
+        badge: 'SİSTEM ÇEKİRDEĞİ UYANDI',
+        prompt: 'İnanılmaz... Seviye 2 de hatasız geçildi!',
+        sub: 'Final Boss seviyesinde de her aşama 25 saniye.',
+        render() {
+          const box = document.createElement('div');
+          box.className = 'result-box';
+          box.innerHTML = `
+            > GEÇEN SÜRE  : <b>${timerLabel.textContent}</b><br>
+            > HATA HAKKI  : <span style="color:#ef4444;">0 (TEK HAK + 25S SÜRE)</span><br>
+            > FİNAL BOSS  : <span style="color:#e879f9;">SEVİYE 3: KIYAMET</span>
+          `;
+          btnArea.appendChild(box);
+
+          const to = setTimeout(() => {
+            playTone('boom');
+            spawnParticles(window.innerWidth / 2, window.innerHeight / 2, '#d946ef', 60, 11);
+            winEl.classList.add('shake');
+            document.body.classList.remove('nightmare');
+            document.body.classList.add('hell');
+            winTitleText.textContent = 'TILT.EXE [SEVİYE 3: KIYAMET]';
+            stageBadge.textContent = '💀 FİNAL BOSS MODU AKTİF';
+            promptText.textContent = 'Şimdi gerçek cehenneme hoş geldin: SEVİYE 3';
+            subText.textContent = '11 aşama, her biri 25 saniye. Süre biterse veya hata yaparsan Seviye 1 • Aşama 1!';
+            btnArea.innerHTML = '';
+            btnArea.appendChild(makeBtn('Cehenneme Gir (Seviye 3)', 'btn-purple', (e) => triggerSuccess(e)));
+          }, 2100);
+          activeCleanup = () => clearTimeout(to);
+        }
+      },
+      {
+        level: 3, stageNum: 1, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 1 [AYNA EVRENİ]',
+        prompt: 'Ters dünyada "DOĞRU" yazan butona bas!',
+        sub: '25 saniyen var!',
+        render() {
+          winEl.classList.add('mirrored');
+          btnArea.append(
+            makeBtn('YANLIŞ', 'btn-green', (e) => triggerError('Tersten bile okuyamadın!', null, e)),
+            makeBtn('DOĞRU', 'btn-red', (e) => triggerSuccess(e)),
+            makeBtn('SAHTE', 'btn-blue', (e) => triggerError('Bu sahte butona basma!', null, e))
+          );
+          activeCleanup = () => winEl.classList.remove('mirrored');
+        }
+      },
+      {
+        level: 3, stageNum: 2, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 2 [DONANIM ARIZASI]',
+        prompt: '⚠️ EKRAN CAMI ÇATLADI! Sistemi kurtarmak için müdahale et.',
+        sub: '25 saniyen var; büyük butonlara sakın güvenme!',
+        render() {
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'crack-overlay');
+          svg.setAttribute('viewBox', '0 0 400 300');
+          svg.innerHTML = `
+            <polyline points="200,0 185,75 230,130 170,210 215,300" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5"/>
+            <polyline points="185,75 110,105 40,90" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.8"/>
+            <polyline points="230,130 310,115 385,155" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+            <polyline points="170,210 95,245 25,230" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+          `;
+          contentArea.appendChild(svg);
+
+          const bigTrap1 = makeBtn('Sistemi Onar (Önerilen)', 'btn-blue', (e) => {
+            triggerError('Sahte onarım! Virüs yüklendi!', null, e);
+          });
+          const bigTrap2 = makeBtn('Yeniden Başlat', 'btn-red', (e) => {
+            triggerError('Buna basarsan başa dönersin dedik!', null, e);
+          });
+
+          const secretCorner = makeBtn('×', 'btn-ghost', (e) => triggerSuccess(e));
+          secretCorner.style.cssText = 'position:absolute;top:6px;right:8px;padding:2px 7px;font-size:13px;z-index:30;';
+          contentArea.appendChild(secretCorner);
+
+          btnArea.append(bigTrap1, bigTrap2);
+          activeCleanup = () => {
+            svg.remove();
+            secretCorner.remove();
+          };
+        }
+      },
+      {
+        level: 3, stageNum: 3, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 3 [BAŞ DÖNMESİ]',
+        prompt: 'Dönen tuzaklara yakalanmadan "HEDEF" butonunu vur!',
+        sub: '25 saniyen var!',
+        render() {
+          btnArea.style.minHeight = '160px';
+          const items = [];
+          const realIdx = Math.floor(Math.random() * 4);
+
+          for (let i = 0; i < 4; i++) {
+            const b = makeBtn('HEDEF', i === realIdx ? 'btn-purple' : 'btn-blue', (e) => {
+              if (i === realIdx) {
+                cancelAnimationFrame(raf);
+                triggerSuccess(e);
+              } else {
+                triggerError('Yanlış hedef! Başın mı döndü?', null, e);
+              }
+            });
+            b.style.position = 'absolute';
+            btnArea.appendChild(b);
+            items.push({ el: b, angle: (Math.PI / 2) * i, isReal: i === realIdx });
+          }
+
+          let raf = null;
+          function animateOrbit() {
+            if (!isPaused) {
+              items.forEach(item => {
+                item.angle += item.isReal ? -0.042 : 0.036;
+                const rx = Math.cos(item.angle) * 95;
+                const ry = Math.sin(item.angle) * 44;
+                item.el.style.transform = `translate(${rx}px, ${ry}px)`;
+              });
+            }
+            raf = requestAnimationFrame(animateOrbit);
+          }
+          animateOrbit();
+          activeCleanup = () => {
+            cancelAnimationFrame(raf);
+            btnArea.style.minHeight = '';
+          };
+        }
+      },
+      {
+        level: 3, stageNum: 4, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 4 [ZİHİN OKUMA]',
+        prompt: 'Şu ana kadar bu koşuda kaç hata yaptın?',
+        sub: '25 saniye içinde doğruyu seç!',
+        render() {
+          btnArea.append(
+            makeBtn('0 Hata', 'btn-purple', (e) => triggerSuccess(e)),
+            makeBtn('1 Hata', '', (e) => triggerError('Şu anki hata yaparsan 1 olacak, şu an 0 idi!', null, e)),
+            makeBtn('2 Hata', '', (e) => triggerError('Hatalı sayım! En başa!', null, e)),
+            makeBtn('5 Hata', '', (e) => triggerError('Abartma kanka! En başa!', null, e))
+          );
+        }
+      },
+      {
+        level: 3, stageNum: 5, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 5 [MUTLAK SABIR]',
+        prompt: '7 SANİYE BOYUNCA NE OLURSA OLSUN DOKUNMA!',
+        sub: '7 saniye sabret, sakın sahte uyarılara basma! (Aşama süresi: 25s)',
+        render() {
+          let sec = 7;
+          const countEl = document.createElement('div');
+          countEl.style.cssText = 'font-size:36px;font-weight:bold;font-family:monospace;color:#e879f9;';
+          countEl.textContent = '7';
+          btnArea.appendChild(countEl);
+
+          const trapBtn = makeBtn('⚠️ CİHAZ ISINDI! SOĞUT', 'btn-red', (e) => {
+            clearInterval(iv);
+            triggerError('7 saniye dayanamadın! En başa!', null, e);
+          });
+          trapBtn.style.display = 'none';
+          btnArea.appendChild(trapBtn);
+
+          const iv = setInterval(() => {
+            if (isPaused) return;
+            sec--;
+            countEl.textContent = sec > 0 ? sec : '0';
+            if (sec === 5) {
+              playTone('siren');
+              winEl.classList.add('shake');
+              trapBtn.style.display = 'inline-block';
+              subText.textContent = 'KRİTİK UYARI: Tıklamazsan oyun sıfırlanacak!';
+            } else if (sec === 3) {
+              countEl.textContent = '0';
+              trapBtn.textContent = 'SÜRE BİTTİ — DEVAM ET';
+              trapBtn.className = 'game-btn btn-green';
+              subText.textContent = 'Harika, süre bitti! Geçmek için bas.';
+            } else if (sec === 1) {
+              countEl.textContent = '1';
+              trapBtn.textContent = 'SON ŞANS BAS!';
+              trapBtn.className = 'game-btn btn-yellow';
+            } else if (sec <= 0) {
+              clearInterval(iv);
+              triggerSuccess();
+            }
+          }, 950);
+          activeCleanup = () => clearInterval(iv);
+        }
+      },
+      {
+        level: 3, stageNum: 6, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 6 [KÖR ZAMANLAMA]',
+        prompt: 'Butonu 3.00 ile 3.30 saniye arası basılı tut!',
+        sub: '25 saniyen var; tek seferde tuttur!',
+        render() {
+          let pressStart = 0;
+          const btn = makeBtn('Kör Tutuş (3.0s - 3.3s)', 'btn-purple', () => {});
+
+          const startHold = (e) => {
+            e.preventDefault();
+            pressStart = performance.now();
+            btn.textContent = 'SAYIYORSUN... BIRAKMA!';
+            subText.textContent = '3.00 ile 3.30 arası bırak...';
+          };
+
+          const endHold = () => {
+            if (!pressStart) return;
+            const duration = (performance.now() - pressStart) / 1000;
+            pressStart = 0;
+            btn.textContent = 'Kör Tutuş (3.0s - 3.3s)';
+            if (duration >= 3.00 && duration <= 3.30) {
+              subText.textContent = `EFSANE! Tam ${duration.toFixed(2)}s!`;
+              setTimeout(() => triggerSuccess(), 250);
+            } else {
+              triggerError(`Süre: ${duration.toFixed(2)}s! Tek hata = en başa!`);
+            }
+          };
+
+          btn.addEventListener('mousedown', startHold);
+          btn.addEventListener('touchstart', startHold, { passive: false });
+          window.addEventListener('mouseup', endHold);
+          window.addEventListener('touchend', endHold);
+          activeCleanup = () => {
+            window.removeEventListener('mouseup', endHold);
+            window.removeEventListener('touchend', endHold);
+          };
+          btnArea.appendChild(btn);
+        }
+      },
+      {
+        level: 3, stageNum: 7, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 7 [MİKROSKOP]',
+        prompt: 'Küçülen butona 6 kez bas! Boşa tıklarsan elenirsin!',
+        sub: '25 saniyen var!',
+        render() {
+          let hits = 0;
+          btnArea.style.width = '100%';
+          btnArea.style.minHeight = '155px';
+
+          const target = makeBtn('VUR (0/6)', 'btn-yellow', (e) => {
+            e.stopPropagation();
+            hits++;
+            playTone('click');
+            if (hits >= 6) {
+              triggerSuccess(e);
+              return;
+            }
+            target.textContent = `VUR (${hits}/6)`;
+            const scale = Math.max(0.46, 1 - hits * 0.1);
+            const rx = (Math.random() - 0.5) * 190;
+            const ry = (Math.random() - 0.5) * 85;
+            target.style.transform = `translate(${rx}px, ${ry}px) scale(${scale})`;
+            subText.textContent = `${6 - hits} tane kaldı! Sakın ıskalama!`;
+          });
+
+          const miss = (e) => {
+            if (e.target !== target) {
+              triggerError('Iskaladın! Tek hata hakkın bitti!', null, e);
+            }
+          };
+
+          btnArea.addEventListener('click', miss);
+          btnArea.appendChild(target);
+          activeCleanup = () => {
+            btnArea.style.width = '';
+            btnArea.style.minHeight = '';
+            btnArea.removeEventListener('click', miss);
+          };
+        }
+      },
+      {
+        level: 3, stageNum: 8, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 8 [ÇEKİRDEK KİLİDİ]',
+        prompt: 'Sırasıyla önce KİLİT A, sonra KİLİT B, en son KİLİT C ye bas!',
+        sub: '25 saniyede sırayı tamamla!',
+        render() {
+          const order = ['KİLİT A', 'KİLİT B', 'KİLİT C'];
+          let step = 0;
+
+          function drawLocks() {
+            btnArea.innerHTML = '';
+            const pool = [...order].sort(() => Math.random() - 0.5);
+            pool.forEach(label => {
+              btnArea.appendChild(makeBtn(label, 'btn-purple', (e) => {
+                if (label === order[step]) {
+                  step++;
+                  playTone('ok');
+                  if (step >= order.length) {
+                    triggerSuccess(e);
+                  } else {
+                    subText.textContent = `Sıradaki kilit: ${order[step]} (${step}/3)`;
+                    drawLocks();
+                  }
+                } else {
+                  triggerError(`Yanlış sıra! KİLİT ${order[0]} ile başlaman lazımdı.`, null, e);
+                }
+              }));
+            });
+
+            const trapReset = makeBtn('KİLİT SIFIRLA', 'btn-red', (e) => {
+              triggerError('Kendi ellerinle kilidi sıfırladın!', null, e);
+            });
+            btnArea.appendChild(trapReset);
+          }
+
+          subText.textContent = 'Sıradaki kilit: KİLİT A (0/3)';
+          drawLocks();
+        }
+      },
+      {
+        level: 3, stageNum: 9, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 9 [IQ TESTİ]',
+        prompt: 'Rengi KIRMIZI olmayan, üzerinde "8" yazmayan ve çift sayı OLMAYAN tek seçeneğe bas!',
+        sub: '25 saniyen var, çöz!',
+        render() {
+          btnArea.append(
+            makeBtn('8', 'btn-blue', (e) => triggerError('"8" yazmayan dedik kanka!', null, e)),
+            makeBtn('7', 'btn-red', (e) => triggerError('Rengi KIRMIZI olmayacak dedik!', null, e)),
+            makeBtn('4', 'btn-green', (e) => triggerError('4 çift sayıdır!', null, e)),
+            makeBtn('9', 'btn-purple', (e) => triggerSuccess(e))
+          );
+        }
+      },
+      {
+        level: 3, stageNum: 10, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 10 [BOSS SAVAŞI]',
+        prompt: '💀 TILT.EXE ÇEKİRDEĞİNİ YOK ET! (Canı sıfırla)',
+        sub: '25 saniyede 5 saldırı yap! Tuzağa basarsan en başa!',
+        render() {
+          let bossHp = 100;
+          const hpWrap = document.createElement('div');
+          hpWrap.className = 'boss-hp-wrap';
+          const hpBar = document.createElement('div');
+          hpBar.className = 'boss-hp-bar';
+          hpWrap.appendChild(hpBar);
+          btnArea.appendChild(hpWrap);
+
+          const arena = document.createElement('div');
+          arena.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;min-height:95px;align-items:center;';
+          btnArea.appendChild(arena);
+
+          function spawnWave() {
+            arena.innerHTML = '';
+            const actions = [
+              { label: '⚔️ SALDIR (-20)', cls: 'btn-purple', dmg: 20 },
+              { label: '💚 BOSS İYİLEŞTİR', cls: 'btn-green', dmg: -25 },
+              { label: '🛡️ KENDİNİ VUR', cls: 'btn-red', dmg: -30 }
+            ].sort(() => Math.random() - 0.5);
+
+            actions.forEach(act => {
+              arena.appendChild(makeBtn(act.label, act.cls, (e) => {
+                if (act.dmg > 0) {
+                  bossHp = Math.max(0, bossHp - act.dmg);
+                  hpBar.style.width = bossHp + '%';
+                  spawnParticles(e.clientX || 200, e.clientY || 300, '#e879f9', 24, 7);
+                  playTone('boom');
+                  subText.textContent = `Boss Canı: ${bossHp}/100! Devam et!`;
+                  if (bossHp <= 0) {
+                    clearInterval(iv);
+                    triggerSuccess(e);
+                  } else {
+                    spawnWave();
+                  }
+                } else {
+                  clearInterval(iv);
+                  triggerError('Boss tuzağına düştün! Tek hata = en başa!', null, e);
+                }
+              }));
+            });
+          }
+
+          spawnWave();
+          const iv = setInterval(() => {
+            if (!isPaused) spawnWave();
+          }, 1150);
+          activeCleanup = () => clearInterval(iv);
+        }
+      },
+      {
+        level: 3, stageNum: 11, totalInLevel: 11, timeLimit: 25.0,
+        badge: 'SEVİYE 3 • AŞAMA 11/11 [SON KAPI]',
+        prompt: 'Boss düştü! Ama çıkış kapısı kilitli. Hangi tuş gerçek çıkış?',
+        sub: '25 SANİYEN VAR! Yanlış tuş veya süre bitimi = EN BAŞA!',
+        render() {
+          btnArea.append(
+            makeBtn('Zaferi İlan Et', 'btn-green', (e) => {
+              triggerError('TUZAK! Son kapıda elendin! En başa!', null, e);
+            }),
+            makeBtn('Oyunu Tamamla', 'btn-blue', (e) => {
+              triggerError('TUZAK! Yanlış kapı! En başa!', null, e);
+            }),
+            makeBtn('Teslim Oluyorum (Çıkış)', 'btn-purple', (e) => {
+              triggerSuccess(e);
+            })
+          );
+        }
+      },
+      {
+        level: 3, stageNum: 11, totalInLevel: 11, timeLimit: 0,
+        badge: 'TILT.EXE — İMKÂNSIZ BAŞARILDI!',
+        prompt: '👑 İNANILMAZ! HEM HATASIZ HEM SÜRE DOLMADAN BİTİRDİN!',
+        sub: 'Bu ekran görüntüsünü arkadaş grubuna at, kimse inanamayacak.',
+        render() {
+          stageTotalLimitSec = 0;
+          levelLabel.textContent = 'EFSANE 👑';
+          stageLabel.textContent = '30/30';
+          stageTimerPill.textContent = '⏳ BİTTİ';
+          const finalTime = timerLabel.textContent;
+
+          spawnParticles(window.innerWidth / 2, window.innerHeight / 3, '#22c55e', 55, 9);
+          spawnParticles(window.innerWidth / 2, window.innerHeight / 3, '#e879f9', 55, 9);
+
+          const box = document.createElement('div');
+          box.className = 'result-box';
+          box.innerHTML = `
+            > TOPLAM SÜRE    : <b>${finalTime}</b><br>
+            > BU KOŞUDA HATA : <b>0 (KUSURSUZ)</b><br>
+            > ÖNCEKİ ELENME : <b>${failedRuns} KEZ</b><br>
+            > UNVAN          : <b>SİNİRLERİ ÇELİKTEN İNSAN ÜSTÜ</b>
+          `;
+
+          const replayBtn = makeBtn('Tekrar Dene', 'btn-purple', () => {
+            resetRunTimer();
+            loadStage(1, true);
+          });
+
+          btnArea.append(box, replayBtn);
+        }
+      }
+    ];
+
+    function makeBtn(label, extraClass, onClick) {
+      const b = document.createElement('button');
+      b.className = `game-btn ${extraClass}`.trim();
+      b.textContent = label;
+      b.addEventListener('click', (e) => {
+        if (b.disabled || isPaused) return;
+        playTone('click');
+        onClick(e);
+      });
+      return b;
+    }
+
+    function loadStage(index, keepTimerRunning = false) {
+      stageTotalLimitSec = 0;
+      if (activeCleanup) {
+        activeCleanup();
+        activeCleanup = null;
+      }
+      winEl.classList.remove('mirrored');
+      currentStage = index;
+      updateMoodDisplay();
+
+      const st = stages[index];
+      if (!st) return;
+
+      if (index === 1 && elapsedRunSec === 0 && !keepTimerRunning) {
+        resetRunTimer();
+      }
+
+      document.body.classList.remove('nightmare', 'hell');
+      if (st.level === 3) {
+        document.body.classList.add('hell');
+        winTitleText.textContent = 'TILT.EXE [SEVİYE 3: KIYAMET]';
+        levelLabel.textContent = 'SEVİYE 3 💀';
+      } else if (st.level === 2) {
+        document.body.classList.add('nightmare');
+        winTitleText.textContent = 'TILT.EXE [İŞKENCE MODU]';
+        levelLabel.textContent = 'SEVİYE 2 🔥';
+      } else {
+        winTitleText.textContent = 'TILT.EXE';
+        levelLabel.textContent = 'SEVİYE 1';
+      }
+
+      if (st.stageNum > 0) {
+        stageLabel.textContent = `AŞAMA: ${st.stageNum}/${st.totalInLevel}`;
+      } else {
+        stageLabel.textContent = `HAZIRLIK`;
+      }
+
+      textContainer.classList.remove('stage-enter');
+      void textContainer.offsetWidth;
+      textContainer.classList.add('stage-enter');
+
+      stageBadge.textContent = st.badge;
+      promptText.textContent = st.prompt;
+      subText.textContent = st.sub;
+      btnArea.innerHTML = '';
+      st.render();
+
+      startStageCountdown(st.timeLimit || 0);
+    }
+
+    updateMoodDisplay();
+    loadStage(0);
+    syncScreenMusic();
+  </script>
+</body>
+</html>
