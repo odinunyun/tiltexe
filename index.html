@@ -2278,20 +2278,57 @@
         sub: '25 saniyen var; yerleri değişebilir.',
         render() {
           let swapped = false;
+          let justSwappedAt = 0;
+
           const bLeft = makeBtn('İlerle', 'btn-green', (e) => {
-            if (!swapped) swapButtons();
-            else triggerSuccess(e);
+            if (performance.now() - justSwappedAt < 380) {
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
+            if (!swapped) {
+              swapButtons();
+            } else {
+              triggerSuccess(e);
+            }
           });
+
           const bRight = makeBtn('Geri Dön', 'btn-red', (e) => {
+            if (performance.now() - justSwappedAt < 380) {
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
             triggerError('Geri Dön dedik, gerçekten bastın!', null, e);
           });
+
           function swapButtons() {
+            if (swapped) return;
             swapped = true;
+            justSwappedAt = performance.now();
             playTone('troll');
             btnArea.insertBefore(bRight, bLeft);
             subText.textContent = 'Pardon, butonların yeri kaymış. Şimdi bas.';
           }
-          bLeft.addEventListener('mouseenter', () => { if (!swapped) swapButtons(); });
+
+          bLeft.addEventListener('mouseenter', () => {
+            if (!swapped) swapButtons();
+          });
+
+          bLeft.addEventListener('touchstart', (e) => {
+            if (!swapped) {
+              e.preventDefault();
+              swapButtons();
+            }
+          }, { passive: false });
+
+          bLeft.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' && !swapped) {
+              e.preventDefault();
+              swapButtons();
+            }
+          });
+
           btnArea.append(bLeft, bRight);
         }
       },
