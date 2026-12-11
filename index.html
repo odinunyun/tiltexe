@@ -755,6 +755,7 @@
       cursor: pointer;
       transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       touch-action: manipulation;
+      max-width: 100%;
     }
 
     button.game-btn:disabled {
@@ -2147,22 +2148,50 @@
         sub: '25 saniye bitmeden 4 kaçışı yakala!',
         render() {
           let dodges = 0;
+          let justDodgedAt = 0;
+
           const btn = makeBtn('Yakala Beni', 'btn-blue', (e) => {
+            if (performance.now() - justDodgedAt < 360) {
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
             if (dodges < 4) dodge();
             else triggerSuccess(e);
           });
+
           function dodge() {
+            if (dodges >= 4) return;
             dodges++;
+            justDodgedAt = performance.now();
             playTone('troll');
-            const maxX = Math.max(20, btnArea.clientWidth - btn.offsetWidth - 10);
-            const maxY = Math.max(10, btnArea.clientHeight - btn.offsetHeight - 5);
-            const rx = Math.floor((Math.random() - 0.5) * maxX);
-            const ry = Math.floor((Math.random() - 0.5) * maxY);
+            const safeMaxX = Math.min(72, Math.max(24, (btnArea.clientWidth - (btn.offsetWidth || 120)) * 0.36));
+            const safeMaxY = Math.min(34, Math.max(12, (btnArea.clientHeight - (btn.offsetHeight || 44)) * 0.35));
+            const rx = Math.round((Math.random() * 2 - 1) * safeMaxX);
+            const ry = Math.round((Math.random() * 2 - 1) * safeMaxY);
             btn.style.transform = `translate(${rx}px, ${ry}px)`;
             const taunts = ['Çok yavaştın!', 'Hoppala, buradayım!', 'Süre azalıyor!', 'Tamam şimdi bas!'];
             subText.textContent = taunts[dodges - 1] || 'Hadi bas!';
           }
-          btn.addEventListener('mouseenter', () => { if (dodges < 4) dodge(); });
+
+          btn.addEventListener('mouseenter', () => {
+            if (dodges < 4) dodge();
+          });
+
+          btn.addEventListener('touchstart', (e) => {
+            if (dodges < 4) {
+              e.preventDefault();
+              dodge();
+            }
+          }, { passive: false });
+
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' && dodges < 4) {
+              e.preventDefault();
+              dodge();
+            }
+          });
+
           btnArea.appendChild(btn);
         }
       },
@@ -2441,6 +2470,11 @@
         sub: '25 saniyen var; boşa basarsan direkt elenirsin!',
         render() {
           const stageStartTime = performance.now();
+          let touchStartX = 0;
+          let touchStartY = 0;
+          let wasDragged = false;
+          let lastDragEndAt = 0;
+
           btnArea.style.minHeight = '145px';
           btnArea.style.border = '2px dashed rgba(255,255,255,0.25)';
           btnArea.style.borderRadius = '8px';
@@ -2465,8 +2499,24 @@
             setTimeout(() => triggerSuccess(e), 250);
           };
 
+          const onTouchStart = (e) => {
+            if (e.touches && e.touches.length > 0) {
+              touchStartX = e.touches[0].clientX;
+              touchStartY = e.touches[0].clientY;
+              wasDragged = false;
+            }
+          };
+
+          const onTouchEnd = () => {
+            if (wasDragged) {
+              lastDragEndAt = performance.now();
+              wasDragged = false;
+            }
+          };
+
           const missClick = (e) => {
             if (performance.now() - stageStartTime < 180) return;
+            if (wasDragged || performance.now() - lastDragEndAt < 260) return;
             if (e.target !== secretBtn) {
               triggerError('Boşa bastın! Kör müsün kanka?', null, e);
             }
@@ -2475,6 +2525,11 @@
           const onMove = (e) => {
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            if (e.touches && e.touches.length > 0) {
+              if (Math.hypot(clientX - touchStartX, clientY - touchStartY) > 10) {
+                wasDragged = true;
+              }
+            }
             const r = secretBtn.getBoundingClientRect();
             const cx = r.left + r.width / 2;
             const cy = r.top + r.height / 2;
@@ -2491,15 +2546,19 @@
             }
           };
 
+          btnArea.addEventListener('touchstart', onTouchStart, { passive: true });
+          btnArea.addEventListener('touchend', onTouchEnd, { passive: true });
           btnArea.addEventListener('click', missClick);
           btnArea.addEventListener('mousemove', onMove);
-          btnArea.addEventListener('touchmove', onMove);
+          btnArea.addEventListener('touchmove', onMove, { passive: true });
           btnArea.appendChild(secretBtn);
 
           activeCleanup = () => {
             btnArea.style.border = '';
             btnArea.style.minHeight = '';
             btnArea.style.width = '';
+            btnArea.removeEventListener('touchstart', onTouchStart);
+            btnArea.removeEventListener('touchend', onTouchEnd);
             btnArea.removeEventListener('click', missClick);
             btnArea.removeEventListener('mousemove', onMove);
             btnArea.removeEventListener('touchmove', onMove);
@@ -2707,9 +2766,13 @@
             }
             playTone('troll');
             btn.textContent = `TILT.EXE benden daha zeki (${hits}/5)`;
-            const maxX = Math.max(30, btnArea.clientWidth - 180);
-            const maxY = Math.max(20, btnArea.clientHeight - 50);
-            btn.style.transform = `translate(${(Math.random() - 0.5) * maxX}px, ${(Math.random() - 0.5) * maxY}px) scale(${1 - hits * 0.07})`;
+            const btnW = Math.min(btn.offsetWidth || 220, btnArea.clientWidth || 300);
+            const maxX = Math.min(68, Math.max(18, ((btnArea.clientWidth || 300) - btnW) * 0.42));
+            const maxY = Math.min(32, Math.max(12, ((btnArea.clientHeight || 140) - (btn.offsetHeight || 44)) * 0.35));
+            const rx = Math.round((Math.random() * 2 - 1) * maxX);
+            const ry = Math.round((Math.random() * 2 - 1) * maxY);
+            const scaleVal = Math.max(0.76, 1 - hits * 0.05);
+            btn.style.transform = `translate(${rx}px, ${ry}px) scale(${scaleVal})`;
             const msgs = [
               'Güzel, itiraf etmeye başladın...',
               'Süre akıyor, hızlan!',
@@ -2718,6 +2781,9 @@
             ];
             subText.textContent = msgs[hits - 1];
           });
+          btn.style.whiteSpace = 'nowrap';
+          btn.style.fontSize = 'clamp(12px, 3.4vw, 15px)';
+          btn.style.padding = '11px 14px';
           btnArea.appendChild(btn);
         }
       },
@@ -2821,9 +2887,12 @@
         prompt: 'Dönen tuzaklara yakalanmadan "HEDEF" butonunu vur!',
         sub: '25 saniyen var!',
         render() {
-          btnArea.style.minHeight = '160px';
+          btnArea.style.minHeight = '165px';
           const items = [];
           const realIdx = Math.floor(Math.random() * 4);
+          const areaW = btnArea.clientWidth || 320;
+          const orbitX = Math.min(88, Math.max(46, areaW * 0.23));
+          const orbitY = 34;
 
           for (let i = 0; i < 4; i++) {
             const b = makeBtn('HEDEF', i === realIdx ? 'btn-purple' : 'btn-blue', (e) => {
@@ -2835,6 +2904,8 @@
               }
             });
             b.style.position = 'absolute';
+            b.style.padding = '9px 14px';
+            b.style.fontSize = '13px';
             btnArea.appendChild(b);
             items.push({ el: b, angle: (Math.PI / 2) * i, isReal: i === realIdx });
           }
@@ -2843,9 +2914,9 @@
           function animateOrbit() {
             if (!isPaused) {
               items.forEach(item => {
-                item.angle += item.isReal ? -0.042 : 0.036;
-                const rx = Math.cos(item.angle) * 95;
-                const ry = Math.sin(item.angle) * 44;
+                item.angle += item.isReal ? -0.036 : 0.032;
+                const rx = Math.round(Math.cos(item.angle) * orbitX);
+                const ry = Math.round(Math.sin(item.angle) * orbitY);
                 item.el.style.transform = `translate(${rx}px, ${ry}px)`;
               });
             }
@@ -2964,8 +3035,13 @@
         sub: '25 saniyen var!',
         render() {
           let hits = 0;
+          let touchStartX = 0;
+          let touchStartY = 0;
+          let wasDragged = false;
+          let lastDragEndAt = 0;
+
           btnArea.style.width = '100%';
-          btnArea.style.minHeight = '155px';
+          btnArea.style.minHeight = '160px';
 
           const target = makeBtn('VUR (0/6)', 'btn-yellow', (e) => {
             e.stopPropagation();
@@ -2976,24 +3052,58 @@
               return;
             }
             target.textContent = `VUR (${hits}/6)`;
-            const scale = Math.max(0.46, 1 - hits * 0.1);
-            const rx = (Math.random() - 0.5) * 190;
-            const ry = (Math.random() - 0.5) * 85;
+            const areaW = btnArea.clientWidth || 320;
+            const areaH = btnArea.clientHeight || 160;
+            const scale = Math.max(0.62, 1 - hits * 0.07);
+            const maxOffsetX = Math.min(76, Math.max(24, (areaW - 96) * 0.34));
+            const maxOffsetY = Math.min(36, Math.max(14, (areaH - 46) * 0.32));
+            const rx = Math.round((Math.random() * 2 - 1) * maxOffsetX);
+            const ry = Math.round((Math.random() * 2 - 1) * maxOffsetY);
             target.style.transform = `translate(${rx}px, ${ry}px) scale(${scale})`;
             subText.textContent = `${6 - hits} tane kaldı! Sakın ıskalama!`;
           });
 
+          const onTouchStart = (e) => {
+            if (e.touches && e.touches.length > 0) {
+              touchStartX = e.touches[0].clientX;
+              touchStartY = e.touches[0].clientY;
+              wasDragged = false;
+            }
+          };
+
+          const onTouchMove = (e) => {
+            if (e.touches && e.touches.length > 0) {
+              if (Math.hypot(e.touches[0].clientX - touchStartX, e.touches[0].clientY - touchStartY) > 10) {
+                wasDragged = true;
+              }
+            }
+          };
+
+          const onTouchEnd = () => {
+            if (wasDragged) {
+              lastDragEndAt = performance.now();
+              wasDragged = false;
+            }
+          };
+
           const miss = (e) => {
+            if (wasDragged || performance.now() - lastDragEndAt < 260) return;
             if (e.target !== target) {
               triggerError('Iskaladın! Tek hata hakkın bitti!', null, e);
             }
           };
 
+          btnArea.addEventListener('touchstart', onTouchStart, { passive: true });
+          btnArea.addEventListener('touchmove', onTouchMove, { passive: true });
+          btnArea.addEventListener('touchend', onTouchEnd, { passive: true });
           btnArea.addEventListener('click', miss);
           btnArea.appendChild(target);
           activeCleanup = () => {
             btnArea.style.width = '';
             btnArea.style.minHeight = '';
+            btnArea.removeEventListener('touchstart', onTouchStart);
+            btnArea.removeEventListener('touchmove', onTouchMove);
+            btnArea.removeEventListener('touchend', onTouchEnd);
             btnArea.removeEventListener('click', miss);
           };
         }
